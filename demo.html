@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frailty calculator test page</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  label { display: block; margin: .6rem 0 .2rem; font-weight: 600; }
+  input, select { padding: .4rem; font-size: 1rem; width: 12rem; }
+  button { margin-top: 1rem; padding: .6rem 1.2rem; font-size: 1rem; }
+  pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; font-size: .85rem; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<h1>Frailty calculator (test page)</h1>
+<p>Manual input for checking the numbers, or as a backup if the camera fails.</p>
+
+<label>Sex</label>
+<select id="sex"><option value="female">Female</option><option value="male">Male</option></select>
+<label>Age</label><input id="age" type="number" value="62">
+<label>5 chair stands, total seconds (blank if not done)</label>
+<input id="ftsst" type="number" step="0.1" value="11.0">
+<label><input id="unable" type="checkbox" style="width:auto"> Could not complete 5 stands</label>
+<label>Grip strength, kg (optional)</label><input id="grip" type="number">
+<label>Gait speed, m/s (optional, age 60+)</label><input id="gait" type="number" step="0.01">
+<label>Questionnaire: deficits present</label><input id="def" type="number" value="5">
+<label>Questionnaire: total items</label><input id="tot" type="number" value="30">
+<br><button id="go">Calculate</button>
+
+<div id="summary" class="card"></div>
+<details><summary>Raw output</summary><pre id="raw"></pre></details>
+
+<script src="frailty-calc.js"></script>
+<script>
+const num = id => { const v = document.getElementById(id).value; return v === "" ? undefined : Number(v); };
+document.getElementById("go").onclick = () => {
+  const def = num("def") || 0, tot = num("tot") || 0;
+  const deficits = tot > 0 ? Array.from({ length: tot }, (_, i) => (i < def ? 1 : 0)) : undefined;
+  const r = FrailtyCalc.assess({
+    sex: document.getElementById("sex").value,
+    age: num("age"),
+    ftsstSeconds: document.getElementById("unable").checked ? "unable" : num("ftsst"),
+    gripKg: num("grip"),
+    gaitSpeed: num("gait"),
+    deficits,
+  });
+  const lines = [];
+  const t = r.tests.ftsst;
+  if (t && t.unable) lines.push("Chair stand: could not complete (below ELSA reference range)");
+  else if (t && t.available) lines.push(`Chair stand: ${t.percentile}th percentile for ${t.sex}s aged ${t.ageGroup}` +
+      (t.physicalAge.available ? `, physical age about ${t.physicalAge.physicalAge}` : ""));
+  else if (t) lines.push("Chair stand: " + t.reason);
+  for (const [k, name] of [["grip", "Grip"], ["gait", "Gait speed"]]) {
+    const x = r.tests[k];
+    if (x && x.available) lines.push(`${name}: ${x.percentile}th percentile, physical age about ${x.physicalAge.physicalAge}`);
+    else if (x) lines.push(`${name}: ${x.reason}`);
+  }
+  if (r.fi) lines.push(`Frailty index now: ${r.fi.current} (ELSA average at this age ${r.fi.elsaMeanNow})`,
+                       `In ${r.fi.years} years (projection): ${r.fi.projected} (ELSA average then ${r.fi.elsaMeanLater})`);
+  document.getElementById("summary").innerHTML = lines.map(l => `<div>${l}</div>`).join("");
+  document.getElementById("raw").textContent = JSON.stringify(r, null, 2);
+};
+</script>
+</body>
+</html>
