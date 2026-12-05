@@ -99,11 +99,19 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
 .lvl.on{border-color:var(--plum);background:var(--plum);color:var(--bg);font-weight:700}.lvl.on .rng,.lvl.on .more>span{color:inherit;font-weight:400}
 .lvl .you{font-size:14px;font-weight:600;background:var(--sun);color:#2a1a10;border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:middle}
 .ext{color:var(--plum);font-weight:600}
-.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.met h3{font-size:20px;margin:0 0 6px;line-height:1.2}
+.metrics{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.met{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 32px;align-items:start}
+.met h3{font-size:20px;margin:0;line-height:1.25;grid-column:1}
+.met .mbig{grid-column:1}
+.met .body{grid-column:2;grid-row:1/3;align-self:center}
+.met .body .meter{margin:0 0 10px}
+.met .avg{margin:6px 0 0;font-size:15px}
+.meter{position:relative}.meter b{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px;left:0}
+.agecard table{margin:6px 0 4px}
+@media(max-width:760px){.met{grid-template-columns:minmax(0,1fr)}.met .body{grid-column:1;grid-row:auto}}
 .mbig{font-size:clamp(52px,9vw,76px);font-weight:800;line-height:1;color:var(--plum)}
 .meter{height:14px;border-radius:7px;background:var(--soft);margin:14px 0 10px;overflow:hidden}
-.meter i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#e7b3c3,#7a1f3d);transition:width 1s ease}
+.meter i{display:block;height:100%;width:0;border-radius:7px 0 0 7px;background:linear-gradient(90deg,#e7b3c3,#7a1f3d);transition:width 1s ease}
 .factors{margin:0;padding-left:1.2em}.factors li{margin:4px 0}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{background:var(--soft);border-radius:999px;padding:6px 14px}.chips span.un{background:none;border:1px dashed var(--mute)}
 .calcd{margin-top:12px}.calcd summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -242,22 +250,23 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
       <div class="card met">
         <h3>Chance of a fall in the next year</h3>
         <div class="mbig"><span id="fall">0</span>%</div>
-        <div class="meter" aria-hidden="true"><i id="fallBar"></i></div>
-        <p class="note" id="fallWhy"></p>
+        <div class="body"><div class="meter" aria-hidden="true"><i id="fallBar"></i><b id="fallMark"></b></div>
+        <p class="note" id="fallWhy"></p><p class="note avg" id="fallAvg"></p></div>
       </div>
       <div class="card met">
         <h3>Chance of osteoporosis in the next 10 years</h3>
         <div class="mbig"><span id="osteo">0</span>%</div>
-        <div class="meter" aria-hidden="true"><i id="osteoBar"></i></div>
-        <p class="note" id="osteoWhy"></p>
+        <div class="body"><div class="meter" aria-hidden="true"><i id="osteoBar"></i><b id="osteoMark"></b></div>
+        <p class="note" id="osteoWhy"></p><p class="note avg" id="osteoAvg"></p></div>
       </div>
       <div class="card met">
         <h3>Chance of 2 or more new chronic conditions in the next 10 years</h3>
         <div class="mbig"><span id="chron">0</span>%</div>
-        <div class="meter" aria-hidden="true"><i id="chronBar"></i></div>
-        <p class="note" id="chronWhy"></p>
+        <div class="body"><div class="meter" aria-hidden="true"><i id="chronBar"></i><b id="chronMark"></b></div>
+        <p class="note" id="chronWhy"></p><p class="note avg" id="chronAvg"></p></div>
       </div>
     </div>
+    <div class="card agecard" id="ageCard"></div>
     <div class="card">
       <h3 style="margin:0 0 8px">Factors behind these numbers</h3>
       <ul class="factors" id="factors"></ul>
@@ -416,6 +425,10 @@ function features(){
   const hipfx50=a.hipfx===1&&a.hipfx_age===1;
   return {a,age,bmi,walk,adl,conds,ncond:conds.length,phq,wloss,hipfx50,falls:a.falls??0};
 }
+// Average outcomes for women of each age group in the synthetic data files (HERizon baseline + year 1 + year 10; NHATS for frailty).
+// Same outcome definitions and survivor groups as the models. Rebuild with calibration/age_averages.py.
+const AGE_AVG={"65–69": {"fall": 21.4, "fall_n": 805, "osteo": 13.6, "osteo_n": 595, "chron": 18.2, "chron_n": 699, "frail": 24.2, "frail_n": 807, "died10": 13.9}, "70–74": {"fall": 30.9, "fall_n": 809, "osteo": 18.4, "osteo_n": 548, "chron": 19.2, "chron_n": 639, "frail": 33.0, "frail_n": 1014, "died10": 22.4}, "75–79": {"fall": 30.9, "fall_n": 492, "osteo": 16.2, "osteo_n": 260, "chron": 23.9, "chron_n": 343, "frail": 39.7, "frail_n": 930, "died10": 31.3}, "80–84": {"fall": 34.6, "fall_n": 468, "osteo": 28.9, "osteo_n": 159, "chron": 33.5, "chron_n": 218, "frail": 47.6, "frail_n": 987, "died10": 55.7}, "85+": {"fall": 41.9, "fall_n": 346, "osteo": 36.1, "osteo_n": 61, "chron": 39.8, "chron_n": 103, "frail": 59.0, "frail_n": 1187, "died10": 72.5}};
+const ageBand=a=>a<70?"65–69":a<75?"70–74":a<80?"75–79":a<85?"80–84":"85+";
 // Survey answers -> HERizon CSV field names, for the team's NHANES-side models (models/nhanes_prediction.js).
 // Unanswered optional items are left blank; the model fills them with the training-data median, as the script does.
 function nhanesAnswers(f){
@@ -473,6 +486,19 @@ function renderResults(){
   $("#fall").textContent=fall;
   $("#fallWhy").textContent=`About ${Math.round(fall/10)} in 10 women with similar answers had a fall in the year after the survey.`+(f.falls>0?" Falls in the past year are the strongest single factor.":"");
   $("#chron").textContent=chron;
+  const band=ageBand(age), av=AGE_AVG[band];
+  $("#fallAvg").innerHTML=`<strong>Women aged ${band}: ${Math.round(av.fall)}%</strong> fell (synthetic data, n = ${av.fall_n}). The dark line on the bar marks this average.`;
+  $("#osteoAvg").innerHTML=`<strong>Women aged ${band}: ${Math.round(av.osteo)}%</strong> newly diagnosed (synthetic data, n = ${av.osteo_n}).`;
+  $("#chronAvg").innerHTML=`<strong>Women aged ${band}: ${Math.round(av.chron)}%</strong> (synthetic data, n = ${av.chron_n}).`;
+  const cmp=(you,a)=>you>a+2?"higher than":you<a-2?"lower than":"about the same as";
+  $("#ageCard").innerHTML=`<h3 style="margin:0 0 4px">Women your age (${band}) in our synthetic data</h3>
+   <p class="note" style="margin:0 0 6px">Average outcomes for all women aged ${band} in the HERizon and NHATS synthetic files, next to your estimates. <span class="tag">Synthetic data</span></p>
+   <div class="tablewrap"><table><tr><th>Outcome</th><th>Women aged ${band}</th><th>You</th></tr>
+   <tr><td>Frail 10 years later (NHATS, n = ${av.frail_n})</td><td class="n">${Math.round(av.frail)}%</td><td class="n">${p}%</td></tr>
+   <tr><td>A fall within 1 year (n = ${av.fall_n})</td><td class="n">${Math.round(av.fall)}%</td><td class="n">${fall}%</td></tr>
+   <tr><td>New osteoporosis within 10 years (n = ${av.osteo_n})</td><td class="n">${Math.round(av.osteo)}%</td><td class="n">${hasOst?"already diagnosed":osteo+"%"}</td></tr>
+   <tr><td>2 or more new chronic conditions within 10 years (n = ${av.chron_n})</td><td class="n">${Math.round(av.chron)}%</td><td class="n">${chron}%</td></tr></table></div>
+   <p class="note" style="margin:6px 0 0">Your fall chance is ${cmp(fall,av.fall)} the average for your age group. The 10-year figures count women who were alive at year 10; ${Math.round(av.died10)}% of women aged ${band} in the file died before then.</p>`;
   $("#chronWhy").textContent=`About ${Math.round(chron/10)} in 10 women with similar answers who were alive 10 years later had been told they had 2 or more chronic conditions they did not have before.`;
   $("#osteo").textContent=hasOst?"—":osteo;
   $("#osteoWhy").textContent=hasOst?"You told us a doctor has diagnosed osteoporosis, so this estimate does not apply. Ask your doctor about treatment and fracture prevention.":`About ${Math.round(osteo/10)} in 10 women with similar answers who did not have osteoporosis were newly diagnosed within 10 years.`;
@@ -488,6 +514,7 @@ function renderResults(){
   const chips=f.conds.concat(hasOst?["Osteoporosis"]:[]).map(t=>`<span>${esc(t)}</span>`).concat(typed.map(t=>`<span class="un" title="Listed by you; not yet part of the calculation">${esc(t)}</span>`));
   $("#comorb").innerHTML=chips.length?`<div class="chips">${chips.join("")}</div>${typed.length?'<p class="note" style="margin:8px 0 0">Outlined conditions are ones you typed. They are shown here but not yet part of the calculation.</p>':""}`:'<p class="note" style="margin:0">None listed.</p>';
   $("#needle").style.left="0%";$("#fallBar").style.width=$("#osteoBar").style.width=$("#chronBar").style.width="0%";
+  $("#fallMark").style.left=av.fall+"%";$("#osteoMark").style.left=av.osteo+"%";$("#chronMark").style.left=av.chron+"%";$("#osteoMark").hidden=hasOst;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{$("#needle").style.left=p+"%";$("#fallBar").style.width=fall+"%";$("#osteoBar").style.width=(hasOst?0:osteo)+"%";$("#chronBar").style.width=chron+"%"}));
 }
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
