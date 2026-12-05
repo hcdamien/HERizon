@@ -429,7 +429,7 @@ footer p{margin:.4rem 0;max-width:90ch}
   }
   html += `<div class="grp"><h2>Overall</h2>
     <div class="q"><span>In general, would you say your health is…</span>${seg("srh", SRH)}</div>
-    <div class="q"><span>How would you rate your memory at present?</span>${seg("mem", MEM)}</div></div>`;
+    <div class="q"><span>How would you rate your memory at the present time?</span>${seg("mem", MEM)}</div></div>`;
   $("qs").innerHTML = html;
   $("qs").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
