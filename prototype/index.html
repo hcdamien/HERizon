@@ -9,13 +9,10 @@
 <link rel="stylesheet" href="site.css">
 <style>
 /* Landing: a 16:9 video pinned under the header; the page slides up over it as you scroll. */
-.stage{position:sticky;top:0;height:min(56.25vw,78vh);overflow:hidden;background:#2a1520;z-index:0}
+.stage{position:sticky;top:0;height:min(56.25vw,78vh);overflow:hidden;background:#00020f;z-index:0}
 .stage .vid{position:absolute;inset:0;will-change:transform}
-.stage video{width:100%;height:100%;object-fit:cover;display:block}
-.stage .ph{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:#f6e6ec;padding:24px;
-  background:repeating-linear-gradient(135deg,#3a1a26 0 22px,#331621 22px 44px)}
-.stage.empty .ph{display:grid}.stage.empty video{display:none}
-.ph strong{display:block;font-size:clamp(22px,3vw,32px)}.ph span{opacity:.8;font-size:16px}
+.stage video,.stage .logo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.stage .logo{opacity:0;transition:opacity .8s ease}.stage.done .logo{opacity:1}.stage.done video{opacity:0;transition:opacity .8s ease}
 .cover{position:relative;z-index:1;background:var(--bg);border-radius:28px 28px 0 0;margin-top:-28px;box-shadow:0 -14px 36px rgba(0,0,0,.22)}
 .cover .page{padding-top:clamp(32px,5vw,60px)}
 .steps4{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:s}
@@ -25,15 +22,15 @@
 </head>
 <body>
 <header class="top">
-  <div class="masthead"><a class="home" href="index.html" aria-current="page">HERizon</a><span class="sitename">Women's Health and Frailty Calculator</span></div>
+  <div class="masthead"><a class="home" href="index.html" aria-current="page"><img src="media/herizon-wordmark.png" alt="HERizon home" width="206" height="48"></a><span class="sitename">Women's Health and Frailty Calculator</span></div>
   <nav class="nav" aria-label="Site"><a href="about-us.html">About Us</a><a href="calculator.html">Calculator</a><a href="about-frailty.html">About Frailty</a><a href="about-health-metrics.html">About Health Metrics</a></nav>
 </header>
-<div class="stage empty" id="stage" aria-label="Introduction video">
+<div class="stage" id="stage">
   <div class="vid" id="vid">
-    <video id="heroVideo" autoplay muted loop playsinline preload="metadata" aria-label="HERizon introduction video">
-      <source src="media/landing.mp4" type="video/mp4">
+    <video id="heroVideo" muted playsinline preload="auto" aria-label="HERizon opening video">
+      <source src="media/opening.mp4" type="video/mp4">
     </video>
-    <div class="ph"><div><strong>Video coming soon</strong><span>Horizontal 16:9 video. Add it as prototype/media/landing.mp4</span></div></div>
+    <img class="logo" src="media/herizon-logo.jpg" alt="HERizon" width="1672" height="941">
   </div>
 </div>
 <div class="cover">
@@ -81,11 +78,18 @@
 </footer>
 </div>
 <script>
-// Video placeholder until media/landing.mp4 exists; gentle parallax so the video drifts up as the page covers it.
+// Opening video plays once per visit (browser session), muted, then fades to the logo, which stays.
+// Reduced motion, a failed load or a blocked autoplay go straight to the logo. Gentle parallax as the page covers it.
 (()=>{const st=document.getElementById("stage"),v=document.getElementById("heroVideo"),wrap=document.getElementById("vid");
-  v.addEventListener("loadeddata",()=>st.classList.remove("empty"));
-  v.querySelector("source").addEventListener("error",()=>st.classList.add("empty"));
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches){v.removeAttribute("autoplay");v.pause();return}
+  const toLogo=()=>{st.classList.add("done");v.pause()};
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let seen=false;try{seen=sessionStorage.getItem("herizonIntro")==="1";sessionStorage.setItem("herizonIntro","1")}catch(e){}
+  if(reduce||seen){toLogo()}else{
+    v.addEventListener("ended",toLogo);v.addEventListener("error",toLogo,true);
+    v.querySelector("source").addEventListener("error",toLogo);
+    const p=v.play();if(p&&p.catch)p.catch(toLogo);
+  }
+  if(reduce)return;
   let raf=0;addEventListener("scroll",()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const y=Math.min(scrollY,st.offsetHeight*1.2);wrap.style.transform=`translateY(${-y*0.35}px)`})},{passive:true});
 })();
 </script>

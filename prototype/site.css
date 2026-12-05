@@ -7,8 +7,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.55 Figtree,syste
 /* header */
 .top{background:var(--plumbg);color:#fff;padding:clamp(14px,2vw,22px) max(5vw,16px) clamp(14px,2vw,20px);position:relative;z-index:10}
 .masthead{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:0 0 12px}
-.home{font:800 clamp(22px,3vw,30px)/1 Figtree,system-ui,sans-serif;color:#fff;text-decoration:none;border:2px solid rgba(255,255,255,.55);border-radius:12px;padding:8px 14px;min-height:48px;display:inline-flex;align-items:center}
-.home:hover{background:rgba(255,255,255,.12)}
+.home{display:inline-flex;align-items:center;background:#00020f;border:2px solid rgba(255,255,255,.35);border-radius:12px;padding:4px 8px;min-height:48px;text-decoration:none}
+.home img{display:block;height:44px;width:auto}
+.home:hover{border-color:var(--sun)}
+@media(max-width:700px){.home img{height:36px}}
 .home:focus-visible,.nav a:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .sitename{font-size:clamp(17px,2.2vw,24px);font-weight:600;line-height:1.2;opacity:.95}
 .nav{display:flex;flex-wrap:wrap;gap:4px;font-size:17px}
