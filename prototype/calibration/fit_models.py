@@ -60,7 +60,7 @@ res['frail_nosmk']=report('FRAILTY 10y without smoking',e,Fr[:-2],n.frailty_bina
 res['frail_lin']=report('FRAILTY 10y linear chair/srh, no smoking',e,['age10','bmi_under','bmi_obese','phq2','chair_score','srh'],n.frailty_binary_10y)
 json.dump(res,open('coefficients.json','w'),indent=1)
 print("\n\n######## FINAL MODELS")
-res['osteo_final']=report('OSTEOPOROSIS final (HER)',d,['age10','bmi_c','hipfx50','adl_any','walk_much'],h.osteoporosis)
+res['osteo_final']=report('OSTEOPOROSIS final (HER)',d,['age10','bmi_c','hipfx50','copd_emphysema_chronic_bronchitis','hrt','adl_any','walk_much'],h.osteoporosis)
 res['falls_final']=report('FALLS final (HER)',d,F_full,fall)
 json.dump(res,open('coefficients.json','w'),indent=1)
 # BMI/fracture sanity: underweight osteo rate
