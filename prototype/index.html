@@ -72,6 +72,11 @@ section[hidden]{display:none}
 .q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 @media(max-width:640px){.q{grid-template-columns:minmax(0,1fr)}.seg{flex-wrap:wrap}}
 textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.q.wide{grid-template-columns:minmax(0,1fr)}.q.wide .seg{flex-wrap:wrap;justify-self:start}
+.seg button{white-space:nowrap}
+.refs{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px}
+.refs summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center}
+.refs ol{padding-left:1.3em;font-size:17px}.refs li{margin:0 0 14px}.refs a{color:var(--plum)}.opts7{color:var(--mute)}
 .bar2{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:22px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 /* results */
 .res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
@@ -288,8 +293,20 @@ const GROUPS=[
  ["Mobility: do you have difficulty with…",[["block","Walking 100 metres (about one block)"],["stairs","Climbing one flight of stairs without resting"],["stoop","Stooping, kneeling or crouching"],["lift","Lifting or carrying 5 kg, like a heavy bag of groceries"],["reach","Reaching or extending your arms above shoulder level"],["chairup","Getting up from a chair after sitting for a long time"]]],
  ["Health: has a doctor ever told you that you have…",[["bp","High blood pressure"],["dm","Diabetes or high blood sugar"],["ca","Cancer (excluding minor skin cancer)"],["lung","Chronic lung disease, such as COPD"],["heart","Heart disease, such as heart attack or heart failure"],["stroke","Stroke"],["arth","Arthritis"]]],
  ["How you feel: in the past week, did you…",[["dep","Feel depressed much of the time"],["sleep","Have restless sleep much of the time"],["lonely","Feel lonely much of the time"]]]];
-const SRH=[["Excellent",0],["Very good",0],["Good",0.25],["Fair",0.75],["Poor",1]];
-const MEM=[["Excellent",0],["Very good",0],["Good",0],["Fair",0.5],["Poor",1]];
+// 7-point scale requested by the team. Deficit scores keep the 5-point mapping's anchors
+// (Excellent/Very good = 0, Poor = 1) and spread the new middle labels between them.
+const SRH=[["Excellent",0],["Great",0],["Good",0.25],["Fair",0.5],["So-so",0.75],["Poor",1],["Unhealthy",1]];
+const MEM=[["Excellent",0],["Great",0],["Good",0],["Fair",0.5],["So-so",0.75],["Poor",1],["Unhealthy",1]];
+// Published versions of these questions, shown under the survey for reference.
+const REFS=[
+ ["SF-36 / RAND 36-Item Health Survey, item 1","“In general, would you say your health is:”","Excellent · Very good · Good · Fair · Poor","RAND Health Care","https://www.rand.org/health-care/surveys_tools/mos/36-item-short-form/survey-instrument.html"],
+ ["US National Health Interview Survey (NHIS)","“Would you say your health in general is…”","Excellent · Very good · Good · Fair · Poor","Garbarski, Schaeffer & Dykema, Qual Life Res 2015;24(6):1443–53","https://pmc.ncbi.nlm.nih.gov/articles/PMC4440847/"],
+ ["European Health Interview Survey (Minimum European Health Module)","“How is your health in general?”","Very good · Good · Fair · Bad · Very bad","European Core Health Indicator 33, European Commission","https://ec.europa.eu/health/indicators/docs/echi_33.pdf"],
+ ["ISSP and SHARE · ESS · ALLBUS (compared side by side)","General self-rated health question (wordings differ by survey)","ISSP/SHARE: Excellent · Very good · Good · Fair · Poor. ESS: Very good · Good · Average · Bad · Very bad. ALLBUS: Very good · Good · Satisfactory · Less good · Poor","Neuert, Meitinger & Behr, Survey Research Methods 2026;20(2):147–60","https://ojs.ub.uni-konstanz.de/srm/article/view/8472/7917"],
+ ["Swiss Health Survey, 2002 / 2007 / 2012 wordings","“How is your health status in general? Would you say it is…”","Very good · Good · Relatively good (2012) or Moderate (2007) · Bad · Very bad","Cullati et al., Qual Life Res 2020, doi:10.1007/s11136-020-02533-2","https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7434800/"],
+ ["7-point version (research study)","“In general, would you say your physical health is:”","7 points, from 1 = Excellent to 7 = Very poor (middle points not labelled)","Callan, Kim & Matthews, Front Psychol 2015;6:1415","https://pmc.ncbi.nlm.nih.gov/articles/PMC4585190/"],
+ ["EQ-5D visual analogue scale (EQ-VAS)","A 0 to 100 rating scale for health today, no spoken question","0 to 100, from worst imaginable to best imaginable health","Feng, Parkin & Devlin, Qual Life Res 2014;23:977–89","https://pmc.ncbi.nlm.nih.gov/articles/PMC4287662/"],
+ ["Health and Retirement Study (HRS), memory item","“How would you rate your memory at the present time?”","Excellent · Very good · Good · Fair · Poor","HRS Cognition data description (University of Michigan)","https://hrsdata.isr.umich.edu/sites/default/files/documentation/data-descriptions/1686605147/COGIMP9220_dd.pdf"]];
 const N_ITEMS=GROUPS.reduce((n,g)=>n+g[1].length,0)+3; // + self-rated health, memory, BMI
 // Probability bands to Clinical Frailty Scale words. THRESHOLDS ARE GUESSES.
 const CFS=[
@@ -325,7 +342,10 @@ addEventListener("hashchange",()=>show(location.hash.slice(1)));
 // ---------- survey ----------
 const seg=(id,opts)=>`<div class="seg" role="group" data-q="${id}">`+opts.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="false">${l}</button>`).join("")+"</div>";
 $("#qs").innerHTML=GROUPS.map(([t,items])=>`<div class="grp"><h3>${t}</h3>`+items.map(([id,q])=>`<div class="q" role="group" aria-label="${q}"><span>${q}</span>${seg(id,YN)}</div>`).join("")+"</div>").join("")
- +`<div class="grp"><h3>Overall</h3><div class="q"><span>In general, would you say your health is…</span>${seg("srh",SRH)}</div><div class="q"><span>How would you rate your memory at present?</span>${seg("mem",MEM)}</div></div>`;
+ +`<div class="grp"><h3>Overall</h3><div class="q wide"><span>In general, would you say your health is…</span>${seg("srh",SRH)}</div><div class="q wide"><span>How would you rate your memory at present?</span>${seg("mem",MEM)}</div>
+  <details class="refs"><summary>How other surveys ask these questions (for reference)</summary>
+  <p class="note">Published wordings and answer scales, for possible later changes. None of the published versions we found uses Great, So-so or Unhealthy.</p>
+  <ol>${REFS.map(r=>`<li><strong>${r[0]}</strong><br>${r[1]}<br><span class="opts7">${r[2]}</span><br><a href="${r[4]}" target="_blank" rel="noopener">${r[3]}</a></li>`).join("")}</ol></details></div>`;
 const num=id=>{const v=$(id).value;return v===""?undefined:Number(v)};
 function bmiDeficit(){const h=num("#ht"),w=num("#wt");if(!h||!w)return undefined;const b=w/((h/100)**2);return b<18.5||b>=30?1:b>=25?0.5:0}
 function deficits(){return GROUPS.flatMap(g=>g[1].map(i=>i[0])).concat(["srh","mem"]).map(id=>S.ans[id]).concat([bmiDeficit()])}
