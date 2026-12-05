@@ -200,8 +200,6 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
   <h2>Health questions</h2>
   <p class="note">The same 30 questions as the HERizon calculator. Answer at least 27 to continue.</p>
   <div class="basics">
-    <div><span class="lab">Sex</span>
-      <div class="seg" id="sex" role="group" aria-label="Sex"><button type="button" data-v="female" aria-pressed="true">Female</button><button type="button" data-v="male" aria-pressed="false">Male</button></div></div>
     <div><label class="lab" for="age">Age</label><input id="age" type="number" min="50" max="100" value="62" inputmode="numeric"></div>
     <div><label class="lab" for="ht">Height (cm)</label><input id="ht" type="number" placeholder="e.g. 162" inputmode="numeric"></div>
     <div><label class="lab" for="wt">Weight (kg)</label><input id="wt" type="number" placeholder="e.g. 63" inputmode="numeric"></div>
@@ -274,7 +272,7 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
       <ul class="note">
         <li>Frailty: z = −5.5 + 0.2 × T + 10 × FI + conditions. If the chair test is skipped, z = −3.4 + 10 × FI + conditions.</li>
         <li>Fall in 1 year: z = −1.9 + 0.04 × (age − 65) + 0.08 × (T − 11) + 4 × FI + conditions. If skipped, the chair term is +1.0.</li>
-        <li>Osteoporosis in 10 years: z = −2.9 + ln(1.16) × (age − 60) + ln(0.80) × (BMI − 25) + 2 × FI + conditions, minus 1.2 for men. Age and BMI weights from Qin 2026. BMI is taken as 25 if missing.</li>
+        <li>Osteoporosis in 10 years: z = −2.9 + ln(1.16) × (age − 60) + ln(0.80) × (BMI − 25) + 2 × FI + conditions. Age and BMI weights from Qin 2026. BMI is taken as 25 if missing.</li>
         <li>"Conditions" adds the natural log of each published odds, hazard or relative risk ratio that applies (see "Evidence behind the condition weights"). Conditions already among the 30 questions do not get a separate frailty weight, because the frailty index already counts them.</li>
         <li>Only conditions you enter are counted: a "Yes" to a health question, or a condition typed in the box. Unanswered questions and "No" answers add nothing, and nothing is assumed from age, sex or BMI. Typed entries such as "none", "no diabetes" or "mother had a stroke" are ignored.</li>
       </ul>
@@ -324,7 +322,7 @@ const CFS=[
  [70,82,"Living with severe frailty","Dependent for personal care","Fully dependent on others for personal care, for physical or cognitive reasons, but otherwise stable."],
  [82,92,"Living with very severe frailty","Fully dependent, nearing end of life","Fully dependent for personal care and approaching the end of life. Could often not recover even from a minor illness."],
  [92,100,"Terminally ill","Life expectancy under 6 months","Approaching the end of life with a life expectancy under six months, without otherwise living with severe frailty."]];
-const S={time:null,ans:{},sex:"female"};
+const S={time:null,ans:{}}; // HERizon is for women: female norms are used throughout
 
 function show(id){
   if(!STEPS.some(s=>s[0]===id))id="landing";
@@ -357,7 +355,6 @@ function deficits(){return GROUPS.flatMap(g=>g[1].map(i=>i[0])).concat(["srh","m
 function answered(){return deficits().filter(d=>d!==undefined).length}
 function syncSurvey(){const n=answered();$("#qcount").textContent=`${n} of ${N_ITEMS} answered`+(n<27?" · answer at least 27":"");$("#seeRes").disabled=n<27}
 $("#qs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const g=b.parentElement;S.ans[g.dataset.q]=+b.dataset.v;for(const x of g.querySelectorAll("button"))x.setAttribute("aria-pressed",x===b);syncSurvey()});
-$("#sex").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.sex=b.dataset.v;for(const x of $("#sex").querySelectorAll("button"))x.setAttribute("aria-pressed",x===b)});
 for(const id of ["#ht","#wt","#age"])$(id).addEventListener("input",syncSurvey);
 syncSurvey();
 $("#seeRes").onclick=()=>show("results");
@@ -440,17 +437,17 @@ function renderResults(){
   // Placeholder models (see "How these are calculated"); condition terms come from published estimates.
   const p=sig((S.skip?-3.4+10*fi:-5.5+0.2*S.time+10*fi)+K.fr);
   const fall=sig(-1.9+0.04*(age-65)+(S.skip?1:0.08*(S.time-11))+4*fi+K.fa);
-  const osteo=sig(-2.9+L(1.16)*(age-60)+L(0.80)*((bmi??25)-25)+2*fi+K.os-(S.sex==="male"?1.2:0));
+  const osteo=sig(-2.9+L(1.16)*(age-60)+L(0.80)*((bmi??25)-25)+2*fi+K.os);
   const b=CFS.find(c=>p>=c[0]&&p<(c[1]===100?101:c[1]));
   $("#pct").textContent=p;$("#band").textContent=b[2];
   let pc="";
-  if(!S.skip)try{const r=FrailtyCalc.assess({sex:S.sex,age,ftsstSeconds:S.time});const t=r.tests&&r.tests.ftsst;if(t&&t.available)pc=` That is the ${Math.round(t.percentile)}th percentile for ${S.sex==="female"?"women":"men"} aged ${t.ageGroup} (ELSA).`}catch(e){}
+  if(!S.skip)try{const r=FrailtyCalc.assess({sex:"female",age,ftsstSeconds:S.time});const t=r.tests&&r.tests.ftsst;if(t&&t.available)pc=` That is the ${Math.round(t.percentile)}th percentile for women aged ${t.ageGroup} (ELSA).`}catch(e){}
   $("#inputs").textContent=(S.skip?"Chair test: skipped, so this estimate uses the health questions only.":`Chair test: ${S.time.toFixed(1)} seconds for five stands.${pc}`)+` Frailty index: ${fi.toFixed(2)} from ${d.length} health items.`;
   $("#ladder").innerHTML=CFS.map((c,i)=>`<li><button type="button" class="lvl${c===b?" on open":""}" aria-expanded="${c===b}" aria-controls="lv${i}"><span>${c[2]}${c===b?'<span class="you">You</span>':""}<br><span style="font-size:16px;font-weight:400;opacity:.85">${c[3]}</span></span><span class="rng">${c[0]}–${c[1]}%</span><span class="more" id="lv${i}"><span>${c[4]}</span></span></button></li>`).join("");
   $("#fall").textContent=fall;$("#osteo").textContent=osteo;
   $("#fallWhy").textContent=`About ${Math.round(fall/10)} in 10 people with similar answers may have a fall in the next 12 months.`;
   $("#osteoWhy").textContent=`About ${Math.round(osteo/10)} in 10 people with similar answers may develop osteoporosis within 10 years.`;
-  const f=[`Age ${age}, ${S.sex}`,S.skip?"Chair test: skipped (unable to stand or sit unaided)":`Chair test: ${S.time.toFixed(1)} seconds`,`Frailty index: ${fi.toFixed(2)}`,bmi?`BMI: ${bmi.toFixed(1)}`:"BMI: not given (height or weight missing)",`Long-term conditions counted: ${K.n}`,...K.notes];
+  const f=[`Age ${age}`,S.skip?"Chair test: skipped (unable to stand or sit unaided)":`Chair test: ${S.time.toFixed(1)} seconds`,`Frailty index: ${fi.toFixed(2)}`,bmi?`BMI: ${bmi.toFixed(1)}`:"BMI: not given (height or weight missing)",`Long-term conditions counted: ${K.n}`,...K.notes];
   $("#factors").innerHTML=f.map(t=>`<li>${esc(t)}</li>`).join("");
   const chips=[...K.hit.values()].map(h=>`<span title="From ${esc(h.src)}">${esc(h.c[1])}</span>`).concat(K.unmatched.map(t=>`<span class="un" title="No specific published estimate; a general weight is used">${esc(t)}</span>`));
   $("#comorb").innerHTML=chips.length?`<div class="chips">${chips.join("")}</div>${K.unmatched.length?'<p class="note" style="margin:8px 0 0">Outlined conditions were not matched to a specific study, so a general weight is used.</p>':""}`:'<p class="note" style="margin:0">None listed.</p>';
