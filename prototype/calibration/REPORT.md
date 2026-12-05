@@ -14,6 +14,25 @@ v3 has the same 3,000 women, the same 49 columns and the same falls, ages and su
 - The **frailty model** uses NHATS and is unchanged.
 - Still not fixed: 772 women are over 80 (ages up to 99), though NHANES records everyone 80+ as 80; there are still no 10-year follow-up columns, so osteoporosis is still a current diagnosis evaluated at age + 10.
 
+## NHANES-side models replaced by the team's script (5 December 2026)
+
+Falls, osteoporosis and the new chronic-conditions metric now come from `herizon_prediction_models.py` (team script, unchanged), fitted on the v3 baseline plus the year-1 and year-10 follow-up files, and exported to `prototype/models/nhanes_prediction.js` by `export_js.py` (median imputer, scaler and L2 logistic coefficients). `verify.py` checks the JS against the script's `predict_one` on 300 people: largest difference 0.05 percentage points (`predict_one` rounds to 0.1). Results are in `herizon_model_performance.csv` and `herizon_model_top_predictors.csv`.
+
+| Outcome (logistic, 5-fold CV) | n | Event rate | AUC | Brier (no model) |
+|---|---|---|---|---|
+| Fall in 12 months before year 1 | 2,920 | 30.2% | 0.714 | 0.186 (0.211) |
+| New osteoporosis by year 10 (no osteoporosis at start) | 1,623 | 18.0% | 0.692 | 0.135 (0.148) |
+| 2+ new chronic conditions by year 10 | 2,002 | 22.3% | 0.624 | 0.168 (0.173) |
+
+Inconsistencies and notes:
+- `predict_one` fails with a KeyError if a field is absent (for example `osteoporosis_medicine` for a woman without osteoporosis). Pass every field, using NaN for blanks; the website does.
+- Height, weight, weight a year ago and BMI are all inputs together, so their individual odds ratios are not interpretable (e.g. weight a year ago OR 1.23 per SD, BMI 0.91 for falls).
+- Some synthetic effects have no published basis: high cholesterol (0.83) and difficulty eating (0.85) appear protective for osteoporosis.
+- All 10-year outcomes are among survivors (33% died by year 10), so they describe women who live 10 years.
+- Ages run 65–99, so the site caps age at 99 for these models (not 80 as before). Real NHANES top-codes at 80.
+- Unanswered optional women's health items are filled with medians: birth control Yes, ever pregnant Yes, age at last period 50.
+- The falls, osteoporosis and past-fall OR constants from `fit_models.py` below are no longer used by the site.
+
 ## Frailty model replaced by the team's NHATS model (5 December 2026)
 
 The calculator's frailty estimate now comes from `prototype/models/nhats_prediction.js` (team file, unchanged): logistic regression on the synthetic NHATS file, held-out AUROC 0.778 (0.749–0.807), Brier 0.187. Outcome: frailty status at year 10 (score 3+). The FRAIL coefficients below are kept only for comparison. Differences from our own fit:

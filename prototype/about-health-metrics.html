@@ -15,44 +15,75 @@
 </header>
 <main class="page">
   <h1>About Health Metrics</h1>
-  <p class="lede">Your Health Metrics show two risks that matter most for women's independence after 65: a fall in the next year, and osteoporosis within 10 years. This page explains the published data behind each one and how we use it.</p>
-  <div class="card"><span class="tag">Synthetic data</span> <span class="note">Both models are fitted to a synthetic (simulated) file built from the NHANES questions. The method is final; the numbers will change when we refit on the real NHANES data.</span></div>
+  <p class="lede">Your Health Metrics show three risks that matter for women's independence after 65: a fall in the next year, a new osteoporosis diagnosis within 10 years, and 2 or more new chronic conditions within 10 years. This page explains which answers feed each estimate, the published data behind them, and how the models perform.</p>
+  <div class="card"><span class="tag">Synthetic data</span> <span class="note">All three models are fitted to a synthetic (simulated) file built from the NHANES questions, with follow-up at year 1 and year 10. They show how the method works; the numbers will change when we refit on real data. They are not clinically validated.</span></div>
+
+  <h2 id="models">Which answers feed which model</h2>
+  <p>HERizon uses two separate prediction engines, written by the team:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Engine and data</th><th>Predicts</th><th>Uses these answers</th></tr>
+    <tr><td><strong>NHATS model</strong><br><span class="note">nhats_prediction.js; 4,925 synthetic women</span></td><td>Frailty status at year 10 (score 3+), on Your Mobility Outlook. See <a href="about-frailty.html">About Frailty</a>.</td><td>Age, height, weight, PHQ-2 (2 items), smoking, self-rated health, chair stand test.</td></tr>
+    <tr><td><strong>NHANES model</strong><br><span class="note">herizon_prediction_models.py; 3,000 synthetic women</span></td><td>Fall in the next year; new osteoporosis by year 10; 2+ new chronic conditions by year 10. On Your Health Metrics.</td><td>All 36 items of the variable plan: age, height, weight now and a year ago, the 15 chronic conditions, osteoporosis and its medicine, hip fracture, hospital stay, falls and fall injury, memory, walking and equipment, 4 daily activities, PHQ-2, and the women's health questions. It does not use smoking, self-rated health or the chair test.</td></tr>
+    <tr><td><strong>Frailty scale level</strong><br><span class="note">HERizon scoring rules (draft)</span></td><td>Clinical Frailty Scale level 1–7</td><td>Daily activities, memory, walking, falls, conditions, weight loss, chair stand test.</td></tr>
+  </table></div>
+  <div class="why"><strong>Decision:</strong> the NHANES model uses each answer as it appears in the survey file, and fills an unanswered optional women's health question with the most common answer in the data (the script's median imputer). Chronic conditions count only when you answer Yes.</div>
 
   <h2 id="falls">Falls in the next year</h2>
   <p>Falls are the leading cause of injury in older adults. In 2018, 29.1% of US women aged 65 and over reported at least one fall in the past year, compared with 25.5% of men. The rate rises with age: 25.9% at 65–74, 28.5% at 75–84 and 33.8% at 85 and over (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7732363/" target="_blank" rel="noopener">Moreland et al., MMWR 2020</a>).</p>
   <h3>How we calculate it</h3>
-  <p>A logistic regression on the NHANES survey items (3,000 women aged 65 and over in the synthetic file), predicting a fall in the past 12 months. AUC on held-out data was 0.67, and the overall rate (29.2%) matches the national figure (29.1%).</p>
+  <p>Outcome: any fall in the 12 months before the year-1 follow-up, among the 2,920 women alive at year 1 (30.2% fell). Model: logistic regression with a median imputer and standardised answers (L2 penalty, C = 0.3). Five-fold cross-validated AUC 0.714 and Brier score 0.186 (a model that gives everyone the average rate scores 0.211). Women in the lowest fifth of predicted risk had the outcome 14.6% of the time, and those in the highest fifth 56.8%.</p>
   <div class="tablewrap"><table>
-    <tr><th>Your answer</th><th>Odds ratio (synthetic)</th></tr>
-    <tr><td>Each daily activity with difficulty (of 4)</td><td class="n">1.30</td></tr>
-    <tr><td>Much difficulty walking a quarter mile, or unable</td><td class="n">1.48</td></tr>
-    <tr><td>Overnight hospital stay in the past year</td><td class="n">1.50</td></tr>
-    <tr><td>Hip fracture after age 50</td><td class="n">1.43</td></tr>
-    <tr><td>Osteoporosis</td><td class="n">1.34</td></tr>
-    <tr><td>PHQ-2 mood score, per point</td><td class="n">1.19</td></tr>
-    <tr><td>Age, per 10 years (ages over 80 count as 80)</td><td class="n">1.22</td></tr>
-    <tr><td>Each other chronic condition</td><td class="n">1.14</td></tr>
-    <tr><td>Smaller effects: BMI under 18.5, diabetes, walking equipment, weight loss, arthritis, stroke, memory problems, some walking difficulty</td><td class="n">1.00–1.25</td></tr>
+    <tr><th>Strongest predictors (synthetic)</th><th>Odds ratio per SD</th></tr>
+    <tr><td>Falls in the past 12 months (0, 1–2, 3–4, 5–9, 10+)</td><td class="n">1.85</td></tr>
+    <tr><td>Weight a year ago</td><td class="n">1.23</td></tr>
+    <tr><td>Age</td><td class="n">1.17</td></tr>
+    <tr><td>Arthritis</td><td class="n">1.14</td></tr>
+    <tr><td>Number of chronic conditions</td><td class="n">1.13</td></tr>
+    <tr><td>Osteoporosis</td><td class="n">1.11</td></tr>
+    <tr><td>BMI</td><td class="n">0.91</td></tr>
+    <tr><td>Thyroid problem</td><td class="n">1.09</td></tr>
   </table></div>
-  <div class="why"><strong>Decision: your own fall history.</strong> A past fall is one of the strongest predictors of the next one. A 2023 meta-analysis found a pooled odds ratio of 3.22 (95% CI 1.98–5.23) for a history of falls (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9853191/" target="_blank" rel="noopener">Li et al., Front Med 2023</a>). We apply it so that the average across women who did and did not fall stays at the model's rate. That keeps the overall rate calibrated instead of adding risk on top.</div>
-  <p class="note">Known gaps: NHANES asked about falls only at ages 20–69, so the real-data falls model needs another source for older women, such as NHATS. The survey asks about falls in the past year, so the model describes "women like you" rather than following them forward. The chair test is not yet in the falls model, because the NHANES files have no chair-stand time. In published work, a time of 15 seconds or more was the best cut-off for recurrent falls (Buatois et al., <em>J Am Geriatr Soc</em> 2008).</p>
+  <p class="note">Odds ratios are per standard deviation of each answer, with all other answers held equal. Because height, weight, weight a year ago and BMI are all in the model together, the sign of any one of them is not meaningful on its own.</p>
+  <div class="why"><strong>Decision: your own fall history.</strong> Falls in the past year are now an input to the fitted model, and they are its strongest predictor. We no longer add the published odds ratio for a past fall (3.22; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9853191/" target="_blank" rel="noopener">Li et al., Front Med 2023</a>) on top, because that would count it twice. The synthetic effect is in the same direction as the published one.</div>
+  <p class="note">Known gaps: NHANES asked about falls only at ages 20–69, so the real-data model needs another source for older women, such as NHATS or BRFSS.</p>
 
   <h2 id="osteoporosis">Osteoporosis within 10 years</h2>
   <p>Osteoporosis weakens bones so that a minor fall can cause a fracture. In 2017–2018, 13.1% of US women aged 50–64 and 27.1% of women aged 65 and over had osteoporosis (<a href="https://www.cdc.gov/nchs/products/databriefs/db405.htm" target="_blank" rel="noopener">NCHS Data Brief 405</a>). How fast it develops depends on bone density: in the Study of Osteoporotic Fractures, 10% of women with normal bone density took about 17 years to develop osteoporosis, compared with 4.7 years for moderate and 1.1 years for advanced osteopenia (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3285114/" target="_blank" rel="noopener">Gourlay et al., NEJM 2012</a>).</p>
   <h3>How we calculate it</h3>
-  <p>A logistic regression on the synthetic NHANES-based file, predicting osteoporosis diagnosed by a doctor (AUC 0.73 on held-out data; refit on version 3 of the synthetic file). For the 10-year view, we apply the model at your age plus 10. If you have already been diagnosed, we do not show a percentage.</p>
+  <p>Outcome: a new osteoporosis diagnosis by year 10, among the 1,623 women alive at year 10 who did not have osteoporosis at the start (18.0% were diagnosed). This replaces our earlier approximation, which applied a one-time survey model at your age plus 10. Five-fold cross-validated AUC 0.692 and Brier score 0.135 (a model that gives everyone the average rate scores 0.147). Women in the lowest fifth of predicted risk had the outcome 7.4% of the time, and those in the highest fifth 35.7%. If you already have the diagnosis, we do not show a percentage.</p>
   <div class="tablewrap"><table>
-    <tr><th>Your answer</th><th>Odds ratio (synthetic)</th></tr>
-    <tr><td>Hip fracture after age 50</td><td class="n">3.60</td></tr>
-    <tr><td>COPD, emphysema or chronic bronchitis</td><td class="n">2.79</td></tr>
-    <tr><td>Age, per 10 years (ages over 80 count as 80)</td><td class="n">1.74</td></tr>
-    <tr><td>Much difficulty walking a quarter mile, or unable</td><td class="n">1.25</td></tr>
-    <tr><td>Any difficulty with a daily activity</td><td class="n">1.20</td></tr>
-    <tr><td>Ever used female hormones</td><td class="n">0.80</td></tr>
-    <tr><td>BMI, per 5 units higher</td><td class="n">0.59</td></tr>
+    <tr><th>Strongest predictors (synthetic)</th><th>Odds ratio per SD</th></tr>
+    <tr><td>COPD, emphysema or chronic bronchitis</td><td class="n">1.46</td></tr>
+    <tr><td>Hip fracture (ever)</td><td class="n">1.40</td></tr>
+    <tr><td>BMI</td><td class="n">0.72</td></tr>
+    <tr><td>Ever used female hormones</td><td class="n">0.78</td></tr>
+    <tr><td>Age</td><td class="n">1.24</td></tr>
+    <tr><td>High cholesterol</td><td class="n">0.83</td></tr>
+    <tr><td>Difficulty eating (0–3)</td><td class="n">0.85</td></tr>
+    <tr><td>Overnight hospital stay</td><td class="n">0.85</td></tr>
   </table></div>
-  <div class="why"><strong>Decision: low body weight, COPD and hormone use are now in the model.</strong> Published studies link all three to bone health. In the Taiwan Biobank, BMI under 18.5 had an odds ratio of 2.20 (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11009266/" target="_blank" rel="noopener">Chiu et al., Sci Rep 2024</a>). In a FRAX meta-analysis, underweight women had a hip fracture hazard ratio of 2.35 (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12487781/" target="_blank" rel="noopener">Harvey et al., JBMR 2025</a>). People with COPD have osteoporosis 2 to 5 times as often (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9329018/" target="_blank" rel="noopener">Li et al., Clin Respir J 2022</a>). In the Women's Health Initiative trials, menopausal hormone therapy lowered fracture risk (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9568435/" target="_blank" rel="noopener">WHI hormone therapy trials, JBMR 2022</a>). The earlier synthetic file showed none of these effects, so we had left them out. Version 3 shows all three in the published direction, so the model now uses them. Early menopause still shows no effect in the synthetic file, so it stays out until we can test it on real data.</div>
-  <p class="note">Known gaps: NHANES is a one-time survey, so it measures who has osteoporosis now, not who develops it. A true 10-year estimate needs follow-up data. Many women with osteoporosis have never had a scan, so diagnosed rates are lower than true rates.</p>
+  <p class="note">Odds ratios are per standard deviation of each answer, with all other answers held equal. Because height, weight, weight a year ago and BMI are all in the model together, the sign of any one of them is not meaningful on its own.</p>
+  <div class="why"><strong>Low body weight, COPD and hormone use</strong> point the same way as published studies: BMI under 18.5 OR 2.20 (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11009266/" target="_blank" rel="noopener">Chiu et al., Sci Rep 2024</a>); COPD 2 to 5 times the prevalence (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9329018/" target="_blank" rel="noopener">Li et al., Clin Respir J 2022</a>); hormone therapy lowered fracture risk in the Women's Health Initiative (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9568435/" target="_blank" rel="noopener">JBMR 2022</a>). Some synthetic effects have no published basis, such as high cholesterol and difficulty eating appearing protective; we will check them on real data.</div>
+  <p class="note">Known gaps: many women with osteoporosis have never had a scan, so diagnosed rates are lower than true rates. Women who died before year 10 are left out, so the estimate is for women who survive 10 years.</p>
+
+  <h2 id="new-conditions">2 or more new chronic conditions within 10 years</h2>
+  <p>Multimorbidity, living with several long-term conditions, is closely tied to frailty, falls and loss of independence (see the studies below). This metric estimates the chance of being told you have at least 2 of the 16 surveyed conditions that you did not report at the start.</p>
+  <h3>How we calculate it</h3>
+  <p>Outcome: the count of chronic conditions at year 10 minus the count at the start is 2 or more, among the 2,002 women alive at year 10 (22.3% had this outcome). Five-fold cross-validated AUC 0.624 and Brier score 0.168 (a model that gives everyone the average rate scores 0.173). Women in the lowest fifth of predicted risk had the outcome 13.7% of the time, and those in the highest fifth 36.2%.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Strongest predictors (synthetic)</th><th>Odds ratio per SD</th></tr>
+    <tr><td>Osteoporosis</td><td class="n">0.65</td></tr>
+    <tr><td>Age</td><td class="n">1.43</td></tr>
+    <tr><td>Arthritis</td><td class="n">0.82</td></tr>
+    <tr><td>Heart attack</td><td class="n">1.20</td></tr>
+    <tr><td>Cancer</td><td class="n">0.86</td></tr>
+    <tr><td>Falls in the past 12 months (0, 1–2, 3–4, 5–9, 10+)</td><td class="n">1.11</td></tr>
+    <tr><td>Memory or confusion limitation</td><td class="n">1.10</td></tr>
+    <tr><td>Coronary heart disease</td><td class="n">1.10</td></tr>
+  </table></div>
+  <p class="note">Odds ratios are per standard deviation of each answer, with all other answers held equal. Because height, weight, weight a year ago and BMI are all in the model together, the sign of any one of them is not meaningful on its own.</p>
+  <div class="why"><strong>Why existing conditions lower this risk:</strong> the outcome counts only conditions you do not already have, so a woman who already reports many of the 16 has fewer left to gain. Age is the strongest predictor.</div>
+  <p class="note">Known gaps: this is the weakest of the three models (AUC 0.624). Women who died before year 10 are left out.</p>
 
   <h2 id="conditions">Long-term conditions</h2>
   <p>The survey asks about the 15 chronic conditions in NHANES, plus osteoporosis. Having several conditions at once (multimorbidity) is strongly linked with frailty and falls:</p>
@@ -63,14 +94,13 @@
   </ul>
   <div class="why"><strong>Decisions:</strong>
     <ul>
-      <li>Only conditions you report count. Unanswered questions add nothing.</li>
+      <li>Only conditions you report count. An unanswered condition is never counted as Yes.</li>
       <li>We count each condition once, inside the fitted models. An earlier version added published odds ratios on top of each other, which counted the same conditions twice and overstated risk.</li>
       <li>Conditions you type in the "other conditions" box appear on your results but do not change the numbers yet. The fitted models only know the NHANES conditions.</li>
     </ul></div>
 
-  <h2 id="ages">Ages over 80</h2>
-  <div class="why"><strong>Decision:</strong> NHANES public files record anyone aged 80 or over as 80. So the falls and osteoporosis models treat every woman over 80 as 80, both when we fit them and when we score your answers. The frailty model uses NHATS, whose oldest age group is 90 and over, so it counts age up to 90. The age box accepts 65 to 122, the oldest verified age of any person (Jeanne Calment, 122 years 164 days; <a href="https://www.guinnessworldrecords.com/news/2024/2/oldest-person-ever-122-year-old-jeanne-calments-extraordinary-life-765016" target="_blank" rel="noopener">Guinness World Records</a>).</div>
-  <p class="note">Because the osteoporosis estimate looks at your age plus 10, every woman aged 70 or over currently gets the same age effect. The team is preparing data that follows women for 10 years, which will replace this approximation.</p>
+  <h2 id="ages">Age limits</h2>
+  <div class="why"><strong>Decision:</strong> the NHANES model's data covers ages 65 to 99, so it treats anyone older than 99 as 99. (Real NHANES files record anyone aged 80 or over as 80; we will cap at 80 again when we refit on them.) The NHATS frailty model counts age up to 90, its oldest reported group. The age box accepts 65 to 122, the oldest verified age of any person (Jeanne Calment, 122 years 164 days; <a href="https://www.guinnessworldrecords.com/news/2024/2/oldest-person-ever-122-year-old-jeanne-calments-extraordinary-life-765016" target="_blank" rel="noopener">Guinness World Records</a>).</div>
 
   <h2 id="questions">Why NHANES questions</h2>
   <p>The survey uses the wording of the US National Health and Nutrition Examination Survey (NHANES 2017–March 2020; falls from 2021–2023). That way, the same questions can be used to fit the models and to compare your answers with US women of your age. Units are inches and pounds, as in NHANES. Questions that NHANES does not ask, such as bathing, toileting or pain, are not in the survey.</p>

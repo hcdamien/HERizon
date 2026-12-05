@@ -1,0 +1,7 @@
+outcome,model,n,event_rate_pct,cv_auc,cv_brier,brier_no_model,observed_pct_lowest_fifth,observed_pct_highest_fifth
+fall_1y,logistic,2920,30.2,0.714,0.1858,0.2107,14.6,56.8
+fall_1y,boosting,2920,30.2,0.718,0.1826,0.2107,14.2,59.9
+osteoporosis_10y,logistic,1623,18.0,0.692,0.1354,0.1475,7.4,35.7
+osteoporosis_10y,boosting,1623,18.0,0.669,0.1389,0.1475,9.2,33.2
+new_chronic_10y,logistic,2002,22.3,0.624,0.1677,0.1731,13.7,36.2
+new_chronic_10y,boosting,2002,22.3,0.591,0.1721,0.1731,16.0,34.7
