@@ -168,7 +168,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 #cam .stat{flex-basis:100%;text-align:center;font-size:15px;opacity:.9}
 </style>
 <div id="cam" hidden role="dialog" aria-modal="true" aria-label="Camera chair stand test">
-  <video id="camVid" playsinline muted></video><canvas id="camCv"></canvas>
+  <video id="camVid" playsinline muted autoplay></video><canvas id="camCv"></canvas>
   <div class="hud"><div class="time"><span id="camClock">0.0</span><small> s</small></div><div class="reps" id="camReps" aria-label="Stands completed"></div></div>
   <div class="msg" id="camMsg" role="status"></div>
   <div class="cbar"><button type="button" id="camStart">Start</button><button type="button" class="g" id="camTap" hidden>Count a stand</button><button type="button" class="g" id="camRedo">Restart</button><button type="button" class="g" id="camClose">Close</button><div class="stat" id="camStat"></div></div>
@@ -550,7 +550,8 @@ async function loadPose(){
   const fs=await FilesetResolver.forVisionTasks(base);
   const b64=await (await fetch(base+"pose_model.b64.txt")).text();
   const buf=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));
-  T.lm=await PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:"GPU"},runningMode:"VIDEO",numPoses:1});
+  const mk=d=>PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:"VIDEO",numPoses:1});
+  try{T.lm=await mk("GPU")}catch(e){console.warn("GPU delegate failed, using CPU",e);T.lm=await mk("CPU")}
   return T.lm;
 }
 function reset(){T.running=false;T.reps=0;T.up=false;T.ang=[];$("camClock").textContent="0.0";dots();$("camStart").hidden=false;
