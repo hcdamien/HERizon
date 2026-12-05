@@ -22,11 +22,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.55 Figtree,syste
 .top .rail{margin-top:12px}
 
 /* content pages */
-.page{max-width:880px;margin:0 auto;padding:clamp(28px,4vw,52px) max(5vw,16px) 72px}
+.page{max-width:1120px;margin:0 auto;padding:clamp(28px,4vw,52px) max(5vw,16px) 72px}
 .page h1{font-size:clamp(34px,5.4vw,50px);line-height:1.05;margin:0 0 .4em;font-weight:800;text-wrap:balance}
 .page h2{font-size:clamp(24px,3.4vw,32px);line-height:1.15;margin:1.6em 0 .5em;font-weight:800;text-wrap:balance}
 .page h3{font-size:21px;margin:1.2em 0 .3em}
-.page p,.page li{max-width:66ch}
+.page p,.page li{max-width:82ch}
 .lede{font-size:clamp(20px,2.4vw,23px)}
 .note{font-size:16px;color:var(--mute)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px);margin:0 0 20px}
@@ -36,6 +36,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.55 Figtree,syste
 table{border-collapse:collapse;width:100%;font-size:17px;margin:10px 0 18px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:700;color:var(--mute);font-size:15px}
+@media(min-width:701px){th:first-child,td:first-child{min-width:15.5em}}
 td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .tablewrap{overflow-x:auto}
 .refs{padding-left:1.4em;font-size:17px}.refs li{margin:0 0 10px}
