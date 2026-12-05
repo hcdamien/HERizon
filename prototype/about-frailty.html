@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Frailty · HERizon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top">
+  <div class="masthead"><a class="home" href="index.html">HERizon</a><span class="sitename">Women's Health and Frailty Calculator</span></div>
+  <nav class="nav" aria-label="Site"><a href="about-us.html">About Us</a><a href="calculator.html">Calculator</a><a href="about-frailty.html" aria-current="page">About Frailty</a><a href="about-health-metrics.html">About Health Metrics</a></nav>
+</header>
+<main class="page">
+  <h1>About Frailty</h1>
+  <p class="lede">Frailty means the body has less reserve to recover from illness, injury or a fall. It is not the same as ageing: many people in their 80s are not frail, and frailty can improve with exercise, nutrition and support.</p>
+  <div class="card"><span class="tag">Synthetic data</span> <span class="note">The frailty model below is fitted to a synthetic (simulated) version of the NHATS data. The numbers show how the method works; they will change when we refit on the real NHATS files.</span></div>
+
+  <h2>Three ways researchers measure frailty</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Approach</th><th>How it works</th><th>Where HERizon uses it</th></tr>
+    <tr><td><strong>Frailty phenotype</strong><br><span class="note">Fried et al., 2001</span></td><td>Five signs: unintentional weight loss, exhaustion, weak grip, slow walking and low activity. 3 or more = frail, 1–2 = pre-frail.</td><td>The outcome of the 10-year frailty model (NHATS).</td></tr>
+    <tr><td><strong>Frailty index</strong><br><span class="note">Rockwood and Mitnitski</span></td><td>The share of health deficits a person has, from 0 to 1. Common cut-offs: 0.08 or less robust, 0.25 or more frail.</td><td>The team's main HERizon calculator (30 items, ELSA norms).</td></tr>
+    <tr><td><strong>Clinical Frailty Scale</strong><br><span class="note">Rockwood et al., 2005</span></td><td>A clinician's judgement on a 7-level scale (9 levels in version 2.0), from very fit to severely frail.</td><td>The frailty level on your results, from our draft scoring rules.</td></tr>
+  </table></div>
+  <p>Frailty rises steeply with age. Using the frailty index cut-off of 0.25, the European SHARE study found 5% frail at ages 50–59, 8% at 60–69, 19% at 70–79, 37% at 80–89 and 64% at 90 and over (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3873779/" target="_blank" rel="noopener">Romero-Ortuno 2013</a>, both sexes).</p>
+
+  <h2>Why a chair test</h2>
+  <p>Standing up from a chair five times, arms crossed, measures leg strength and power. It is part of the Short Physical Performance Battery (SPPB) used in most frailty research, and it needs no equipment beyond a chair.</p>
+  <div class="why"><strong>Decision:</strong> we convert your time to the standard SPPB chair score (Guralnik et al., 1994), because that is how NHATS records the test. 11.19 s or faster scores 4, up to 13.69 s scores 3, up to 16.69 s scores 2, up to 60 s scores 1, and unable (or skipped) scores 0.</div>
+  <p>We also show where your time sits among women your age, using English Longitudinal Study of Ageing (ELSA) reference values for women (Grgic et al., <em>GeroScience</em> 2026).</p>
+  <p>In the synthetic NHATS data, the share of women who were frail 10 years later rose from 21% for a chair score of 4 to 66% for women unable to do the test.</p>
+
+  <h2>How we estimate your 10-year frailty chance</h2>
+  <p>We fitted a logistic regression to NHATS women aged 65 and over (4,925 women in the synthetic file). The outcome is frailty (3 or more phenotype signs) 10 years later. On a held-out 30% of the data the model's AUC was 0.78, and predicted and observed rates agreed within 3 points in every tenth of risk.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Your answer</th><th>Odds ratio (synthetic)</th><th>Why it is included</th></tr>
+    <tr><td>Age, per 10 years</td><td class="n">1.73</td><td>Frailty rises with age in every cohort.</td></tr>
+    <tr><td>BMI under 18.5</td><td class="n">1.88</td><td>Low weight is part of the "shrinking" sign of frailty (Fried 2001).</td></tr>
+    <tr><td>BMI 30 or more</td><td class="n">1.66</td><td>Obesity also raises frailty risk, giving a U-shaped pattern.</td></tr>
+    <tr><td>PHQ-2 mood score, per point</td><td class="n">1.31</td><td>Low mood and loss of interest are linked to exhaustion and low activity.</td></tr>
+    <tr><td>SPPB chair score 3 / 2 / 1 / 0 vs 4</td><td class="n">1.68 / 2.29 / 2.95 / 4.19</td><td>Slower chair stands mean weaker legs.</td></tr>
+    <tr><td>Self-rated health Very good / Good / Fair / Poor vs Excellent</td><td class="n">1.49 / 1.97 / 2.53 / 2.81</td><td>People's own rating of their health predicts later decline.</td></tr>
+  </table></div>
+  <div class="why"><strong>Decisions:</strong>
+    <ul>
+      <li>We kept the self-rated health question (Excellent to Poor, the wording used by NHANES, NHATS, ELSA and the SF-36) because the model needs it. It is not in the NHANES variable plan, so we added it.</li>
+      <li>We left out smoking. It is not in the survey plan and barely changed accuracy (AUC 0.771 with smoking, 0.769 without).</li>
+      <li>We report 10-year risk because NHATS follows the same women over time, which a single survey cannot.</li>
+    </ul></div>
+  <p class="note">Known gaps: the synthetic file has no deaths, so 42% of women are frail at 10 years, even those who start aged over 100. The real NHATS analysis must handle people who die or leave the study.</p>
+
+  <h2>How we assign your frailty level</h2>
+  <p>The level uses the HERizon Frailty Scoring rules, a draft rule set built from the NHANES items. It approximates the 7-level Clinical Frailty Scale (Rockwood et al., <em>CMAJ</em> 2005). Rules are checked from level 7 down, and the first one that fits is used.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Level</th><th>Rule (simplified)</th></tr>
+    <tr><td>7 Severely frail</td><td>Unable to eat by yourself, or unable to do 3 or more of: walking between rooms, getting in or out of bed, eating, dressing.</td></tr>
+    <tr><td>6 Moderately frail</td><td>Unable to do 1 or 2 of walking between rooms, getting in or out of bed, or dressing.</td></tr>
+    <tr><td>5 Mildly frail</td><td>Some or much difficulty with a daily activity, limited by memory or confusion, or unable to complete 5 chair stands.</td></tr>
+    <tr><td>4 Apparently vulnerable</td><td>Much difficulty walking a quarter mile, needs walking equipment, chair stand 16.7 s or longer, or 2 or more warning signs.</td></tr>
+    <tr><td>3 Well, with treated disease</td><td>1 warning sign, or 1 or more chronic conditions.</td></tr>
+    <tr><td>2 Well</td><td>No conditions or warning signs, chair stand 11.20–13.69 s.</td></tr>
+    <tr><td>1 Very fit</td><td>No conditions or warning signs, chair stand 11.19 s or faster.</td></tr>
+  </table></div>
+  <p>Warning signs are a slow chair stand (13.7–16.69 s), a fall in the past year, a PHQ-2 score of 3 or more (Kroenke et al., 2003), an overnight hospital stay, BMI under 18.5, 3 or more chronic conditions or a hip fracture after 50, needing walking equipment, unintentional weight loss of 10 lb or more (Fried 2001), and some difficulty walking a quarter mile.</p>
+  <div class="why"><strong>Decisions and open questions:</strong>
+    <ul>
+      <li>The level is a score based on the Clinical Frailty Scale, not a clinical rating. A clinician makes the real judgement.</li>
+      <li>Skipping the chair test counts as "unable to complete 5 chair stands", so it gives level 5 or higher. The skip button is for people who cannot stand or sit by themselves.</li>
+      <li>In the synthetic data, 67.5% of women report 3 or more of the 16 conditions, so the multimorbidity warning sign applies to most people. With a cut-off of 5 or more conditions, the share at level 4 would fall from 32% to 23%. The team still needs to choose the cut-off.</li>
+    </ul></div>
+
+  <h2>How the method has changed</h2>
+  <ol>
+    <li><strong>First prototype:</strong> a sample formula with guessed frailty-scale ranges.</li>
+    <li><strong>Literature version:</strong> published rates and odds ratios. Each factor is counted once, and only conditions a user reports are counted.</li>
+    <li><strong>Current version:</strong> models fitted to the NHATS and NHANES variables (synthetic for now), and the HERizon scoring rules for the level.</li>
+  </ol>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li>Fried LP et al. Frailty in older adults: evidence for a phenotype. <em>J Gerontol A</em> 2001;56:M146–56.</li>
+    <li>Rockwood K et al. A global clinical measure of fitness and frailty in elderly people. <em>CMAJ</em> 2005;173:489–95. <a href="https://www.dal.ca/sites/gmr/our-tools/clinical-frailty-scale.html" target="_blank" rel="noopener">Clinical Frailty Scale (Dalhousie University)</a></li>
+    <li>Romero-Ortuno R. An alternative method for frailty index cut-off points to define frailty categories. <em>Eur Geriatr Med</em> 2013;4(5). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3873779/" target="_blank" rel="noopener">PMC3873779</a></li>
+    <li>Guralnik JM et al. A Short Physical Performance Battery assessing lower extremity function. <em>J Gerontol</em> 1994;49:M85–94.</li>
+    <li>Grgic J et al. Reference values for gait speed, five-times-sit-to-stand test, balance, and handgrip strength (ELSA wave 6). <em>GeroScience</em> 2026. doi:10.1007/s11357-026-02163-5</li>
+    <li>Kroenke K, Spitzer RL, Williams JB. The Patient Health Questionnaire-2: validity of a two-item depression screener. <em>Med Care</em> 2003;41:1284–92.</li>
+    <li>Theou O et al. A classification tree to assist with routine scoring of the Clinical Frailty Scale. <em>Age Ageing</em> 2021;50:1406–11. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7929455/" target="_blank" rel="noopener">PMC7929455</a></li>
+    <li>National Health and Aging Trends Study (NHATS). <a href="https://www.nhats.org/" target="_blank" rel="noopener">nhats.org</a></li>
+  </ol>
+  <div class="row"><a class="btn" href="calculator.html">Start the calculator</a><a class="btn ghost" href="about-health-metrics.html">About Health Metrics</a></div>
+</main>
+<footer class="page foot" style="padding-top:18px;padding-bottom:40px">
+  <p class="note"><strong>This is not a diagnosis.</strong> HERizon gives estimates to talk through with your doctor or nurse. The current models are fitted to synthetic (simulated) data while we prepare the real NHANES and NHATS analysis.</p>
+</footer>
+</body>
+</html>
