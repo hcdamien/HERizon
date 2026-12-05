@@ -83,7 +83,8 @@ The internal checks found no inconsistencies:
    | 6 | 2.2% | 2.2% |
    | 7 | 0.2% | 0.2% |
 
-   Level 2 needs zero conditions, so almost no one (1.5%) can reach it. I kept the rules as written. Choosing the cut-off is the team's call.
+   Level 2 needs zero conditions, so almost no one (1.5%) can reach it.
+   - **Decided (Kevin, 5 December):** the warning sign now needs 5 or more of the 16 conditions.
 10. **Skipping the chair test counts as "unable to complete 5 chair stands"** (rule 5). Anyone who skips gets level 5 or higher, which fits the skip button's wording.
 11. **Estimated time is over the target.** The plan's own estimates sum to about 175 s for the survey plus 30 s for the chair test, about 3.4 minutes. The target is 1 to 3 minutes. Self-rated health adds about 5 s.
 
