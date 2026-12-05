@@ -14,6 +14,14 @@ v3 has the same 3,000 women, the same 49 columns and the same falls, ages and su
 - The **frailty model** uses NHATS and is unchanged.
 - Still not fixed: 772 women are over 80 (ages up to 99), though NHANES records everyone 80+ as 80; there are still no 10-year follow-up columns, so osteoporosis is still a current diagnosis evaluated at age + 10.
 
+## Frailty model replaced by the team's NHATS model (5 December 2026)
+
+The calculator's frailty estimate now comes from `prototype/models/nhats_prediction.js` (team file, unchanged): logistic regression on the synthetic NHATS file, held-out AUROC 0.778 (0.749–0.807), Brier 0.187. Outcome: frailty status at year 10 (score 3+). The FRAIL coefficients below are kept only for comparison. Differences from our own fit:
+- Smoking is included (current OR 1.73), so the survey now asks about it.
+- BMI is linear (OR 1.18 per 5 units), so underweight women get a lower risk, not the U-shape (OR 1.89 under 18.5) in our fit and in Fried's "shrinking" sign.
+- No age cap in the file; the calculator passes min(age, 90).
+- Chair cut-offs are <11.2 / <13.7 / <16.7 s, rounded from SPPB's 11.19 / 13.69 / 16.69 s; only times between those values (e.g. 11.195 s) differ by one point.
+
 ## Models now used in the prototype
 
 All three are logistic regressions. Each was checked on a 30% held-out sample and for calibration by decile: predicted and observed rates agree within about 3 points in every decile.

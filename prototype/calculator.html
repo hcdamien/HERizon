@@ -195,8 +195,8 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
   <p class="note">Questions from the US National Health and Nutrition Examination Survey (NHANES), following the HERizon variable collection plan. Questions marked optional can be skipped.</p>
   <div class="basics">
     <div><label class="lab" for="age">Age</label><input id="age" type="number" min="65" max="122" placeholder="e.g. 72" inputmode="numeric"></div>
-    <div><label class="lab" for="ht">Height (inches)</label><input id="ht" type="number" min="48" max="84" step="0.1" placeholder="e.g. 63" inputmode="decimal"></div>
-    <div><label class="lab" for="wt">Weight (pounds)</label><input id="wt" type="number" min="60" max="500" step="0.1" placeholder="e.g. 150" inputmode="decimal"></div>
+    <div><label class="lab" for="ht">Height without shoes (inches)</label><input id="ht" type="number" min="48" max="84" step="0.1" placeholder="e.g. 63" inputmode="decimal"></div>
+    <div><label class="lab" for="wt">Weight without clothes or shoes (pounds)</label><input id="wt" type="number" min="60" max="500" step="0.1" placeholder="e.g. 150" inputmode="decimal"></div>
     <div><label class="lab" for="wt1">Weight a year ago (pounds, optional)</label><input id="wt1" type="number" min="60" max="500" step="0.1" placeholder="e.g. 155" inputmode="decimal"></div>
   </div>
   <p class="draft">Draft item list from the HERizon Variable Collection Plan (NHANES 2017–March 2020; falls from NHANES 2021–2023). Wording is lightly shortened and should be checked against the NHANES codebooks.</p>
@@ -220,7 +220,8 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
     <div class="card res">
       <div>
         <div class="big"><span id="pct">0</span>%</div>
-        <p style="margin:6px 0 0">estimated chance of frailty within 10 years</p>
+        <p style="margin:6px 0 0">estimated chance of being frail 10 years from now</p>
+        <p class="note" style="margin:4px 0 0">An estimate from synthetic data, not a diagnosis. No clinical cut-off has been set for this number.</p>
         <p style="font-size:24px;margin:10px 0 0">Your answers match frailty scale level: <strong id="band">Well</strong></p>
       </div>
       <div>
@@ -303,6 +304,7 @@ const Q=[
   ["adl_walk","Walking between rooms on the same floor",DIFF],["adl_bed","Getting in or out of bed",DIFF],["adl_eat","Using a fork, knife and cup to eat",DIFF],["adl_dress","Dressing yourself",DIFF]]],
  ["Over the last 2 weeks, how often have you been bothered by…",[
   ["phq1","Little interest or pleasure in doing things",PHQ],["phq2","Feeling down, depressed or hopeless",PHQ]]],
+ ["Smoking",[["smoke","Which best describes your cigarette smoking?",[["Never smoked, or fewer than 100 cigarettes in my life",0],["Used to smoke, but not now",1],["Smoke now, every day or some days",2]]]]],
  ["Overall health",[["srh","In general, would you say your health is…",SRH]]],
  ["Women's health (optional)",[
   ["lmp_range","About how old were you when you had your last menstrual period? If you know the exact age, type it in the box instead.",[["Under 30",1],["30–34",2],["35–39",3],["40–44",4],["45–49",5],["50–54",6],["55+",7],["Don't know",9]],{opt:true,lmp:true}],
@@ -393,16 +395,13 @@ $("#other").addEventListener("input",showRecog);
 
 // ---------- fitted models (SYNTHETIC DATA: refit on real NHANES / NHATS before use) ----------
 // Logistic regressions fitted on the team's synthetic files (2026-12-05). Coefficients are log odds ratios.
-// Frailty within 10 years (Fried phenotype 3+ of 5): NHATS synthetic, women 65+, n=4,925, held-out AUC 0.78.
-const FRAIL={b0:-2.331,age10:.590,under:.638,obese:.501,phq2:.271,chair:[1.438,1.085,.826,.513,0],srh:[0,0,.395,.678,.931,1.030]};
+// Frailty at year 10 (score 3+): the team's NHATS model in models/nhats_prediction.js (synthetic data, held-out AUROC 0.778, Brier 0.187).
 // Any fall in the past 12 months: HERizon synthetic (NHANES variables), women 65+, n=3,000, held-out AUC 0.67.
 const FALL={b0:-1.926,age10:.198,under:.222,obese:.004,adl_n:.260,walk_some:.054,walk_much:.395,equip:.125,phq2:.178,memory:.074,hosp:.404,ncond:.135,osteo:.293,hipfx50:.358,wloss:.088,arthritis:.078,stroke:.082,diabetes:.132};
 // Diagnosed osteoporosis: HERizon synthetic, n=3,000, held-out AUC 0.69. Evaluated at age + 10 for the 10-year view.
 const OST={b0:-1.538,age10:.552,bmi_c:-.531,hipfx50:1.282,copd:1.025,hrt:-.222,adl_any:.182,walk_much:.225};
 const PAST_FALL_OR=3.22; // history of falls, pooled OR (Li et al., Front Med 2023, PMC9853191)
 const sigma=z=>1/(1+Math.exp(-z)), pct=q=>Math.min(99,Math.max(1,Math.round(100*q)));
-// SPPB repeated chair stand score (Guralnik 1994): 4 if 11.19 s or less, 3 to 13.69, 2 to 16.69, 1 to 60, 0 if unable
-const sppb=()=>S.skip?0:S.time<=11.19?4:S.time<=13.69?3:S.time<=16.69?2:S.time<=60?1:0;
 function features(){
   const a=S.ans, age=num("#age"), h=num("#ht"), w=num("#wt"), w1=num("#wt1");
   const bmi=h&&w?703*w/(h*h):null;
@@ -436,10 +435,13 @@ function cfsScore(f){
   return {lvl:t!=null&&t<=11.19?1:2,notes:[t!=null&&t<=11.19?"Chair stand 11.19 s or faster":"Chair stand 11.20–13.69 s"]};
 }
 function renderResults(){
-  const f=features(), {a,age,bmi}=f, under=bmi!=null&&bmi<18.5, obese=bmi!=null&&bmi>=30, sc=sppb();
-  // frailty within 10 years (NHATS model)
-  const zF=FRAIL.b0+FRAIL.age10*(Math.min(age,NHATS_TOP)-75)/10+(under?FRAIL.under:0)+(obese?FRAIL.obese:0)+FRAIL.phq2*f.phq+FRAIL.chair[sc]+FRAIL.srh[a.srh];
-  const p=pct(sigma(zF));
+  const f=features(), {a,age,bmi}=f, under=bmi!=null&&bmi<18.5, obese=bmi!=null&&bmi>=30;
+  // frailty status at year 10 (NHATS model)
+  // team's NHATS model (models/nhats_prediction.js); age capped at 90 because NHATS top-codes 90+
+  let nh;
+  try{nh=window.predictFrailty({age:Math.min(age,NHATS_TOP),height_in:num("#ht"),weight_lb:num("#wt"),phq2_total:f.phq,smoking_status:a.smoke,self_rated_health:a.srh,chair_stand_seconds:S.skip?undefined:S.time,unable_to_complete:!!S.skip})}
+  catch(e){console.warn(e);$("#pct").textContent="–";$("#inputs").textContent="The frailty estimate could not be calculated. Please check your height, weight and answers, or redo the chair test.";return}
+  const p=pct(nh.frailty_probability), sc=nh.chair_stand_score;
   // falls (HERizon model): the model predicts the yearly fall rate for people like you; your own fall history then
   // splits that rate, using the published OR for a past fall, so the average stays the same.
   const walkMuch=[2,3,4].includes(f.walk);
@@ -482,7 +484,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const orList=o=>Object.entries(o).filter(([k])=>k!=="b0").map(([k,v])=>Array.isArray(v)?`${k}: ${v.map(x=>Math.exp(x).toFixed(2)).join(" / ")}`:`${k} ${Math.exp(v).toFixed(2)}`).join(" · ");
 $("#calcBody").innerHTML=`<p class="note">Each result is 1 / (1 + e<sup>−z</sup>), shown between 1% and 99%. z adds the intercept and the log odds ratio for each answer. Numbers in brackets are odds ratios.</p>
 <ul class="note">
-<li><strong>Frailty within 10 years</strong> (NHATS synthetic, 4,925 women 65+, frailty = 3 or more of 5 Fried criteria at 10 years). Intercept ${FRAIL.b0}. Age per 10 years from 75, capped at 90 (${Math.exp(FRAIL.age10).toFixed(2)}), BMI under 18.5 (${Math.exp(FRAIL.under).toFixed(2)}), BMI 30 or more (${Math.exp(FRAIL.obese).toFixed(2)}), PHQ-2 per point (${Math.exp(FRAIL.phq2).toFixed(2)}), SPPB chair score 0 / 1 / 2 / 3 vs 4 (${FRAIL.chair.slice(0,4).map(x=>Math.exp(x).toFixed(2)).join(" / ")}), self-rated health Very good / Good / Fair / Poor vs Excellent (${FRAIL.srh.slice(2).map(x=>Math.exp(x).toFixed(2)).join(" / ")}). Smoking was tested and left out: it is not in the survey plan and adds almost nothing (AUC 0.771 vs 0.769).</li>
+<li><strong>Frailty 10 years from now</strong> (the team's NHATS model, <code>models/nhats_prediction.js</code>: logistic regression on 4,925 synthetic observations, 3,939 for training and 986 held out; held-out AUROC 0.778, 95% CI 0.749–0.807; Brier score 0.187). Outcome: frailty status at year 10 (score 3 or more), not new frailty arising during the 10 years. Inputs: age (we cap it at 90, the oldest age NHATS reports), BMI, PHQ-2 total, smoking (never, former, current), self-rated health, and the chair stand score (0 if you could not do the test). Proof of concept only: not clinically validated, and no risk cut-offs are defined.</li>
 <li><strong>Fall in the next year</strong> (HERizon synthetic, 3,000 women 65+, outcome = any fall in the past 12 months). Intercept ${FALL.b0}. ${orList(FALL)}. Age is capped at 80, the oldest age NHANES reports. Your own fall history then adjusts the result with the published odds ratio for a past fall (${PAST_FALL_OR}), keeping the average the same.</li>
 <li><strong>Osteoporosis within 10 years</strong> (HERizon synthetic, outcome = osteoporosis diagnosed by a doctor). Intercept ${OST.b0}. ${orList(OST)} (bmi_c is per 5 BMI units from 28). The model gives the chance of a diagnosis at your age + 10, capped at 80. Not shown if you already have the diagnosis.</li>
 <li><strong>Frailty scale level</strong>: the HERizon Frailty Scoring rules (draft, not validated), applied from level 7 downward. Chair stand cut points follow the SPPB (11.19 / 13.69 / 16.69 s).</li>
@@ -513,7 +515,7 @@ function drawReps(){$("#reps").innerHTML=[1,2,3,4,5].map(n=>`<i class="${n<=T.re
 $("#useCam").onclick=async()=>{
   $("#camMsg").textContent="Asking for camera…";
   try{T.stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720,facingMode:"user"},audio:false});vid.srcObject=T.stream;T.mode="cam";S.skip=false;show("test")}
-  catch(e){$("#camMsg").textContent="The camera could not be opened here. Try a recorded video, practise without a camera, or open this page in its own browser tab."}
+  catch(e){$("#camMsg").textContent="The camera could not be opened. Check that your browser allows this site to use the camera, then press Allow camera to try again. You can also use a recorded video. Only skip the test if you cannot stand up from a chair by yourself.";$("#useCam").textContent="Try the camera again"}
 };
 $("#vidFile").onchange=e=>{const f=e.target.files[0];if(!f)return;vid.srcObject=null;vid.src=URL.createObjectURL(f);vid.loop=false;T.mode="file";S.skip=false;show("test")};
 $("#useSim").onclick=()=>{T.mode="sim";S.skip=false;show("test")};
@@ -555,6 +557,7 @@ $("#quit").onclick=()=>show("camera");
 function tick(){if(!T.running)return;const s=(performance.now()-T.t0)/1000;$("#clock").textContent=s.toFixed(1);if(T.mode==="sim")simStep(s);requestAnimationFrame(tick)}
 function rep(){
   T.reps++;drawReps();msg(T.reps<5?`${T.reps} — sit down, then stand again`:"Done!");
+  if(T.reps>=5&&T.mode==="sim"){T.running=false;stat("Practice finished. That time was the demo figure's, not yours. Run the test with your camera or a video to get your own result.");setTimeout(()=>show("camera"),3500);return}
   if(T.reps>=5){T.running=false;S.time=+((performance.now()-T.t0)/1000).toFixed(1);$("#clock").textContent=S.time.toFixed(1);
     stat(`Your time: ${S.time.toFixed(1)} seconds`);setTimeout(()=>show("survey"),1800)}
 }
@@ -586,5 +589,6 @@ function simStep(s){const c=(s%2.3)/2.3,u=c<.5?c*2:2-c*2;pose(u);if(!T.up&&u>.95
 show(location.hash.slice(1)||"landing");
 }
 </script>
+<script type="module">import {predictFrailty} from "./models/nhats_prediction.js";window.predictFrailty=predictFrailty;</script>
 </body>
 </html>

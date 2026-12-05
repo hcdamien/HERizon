@@ -29,29 +29,28 @@
 
   <h2>Why a chair test</h2>
   <p>Standing up from a chair five times, arms crossed, measures leg strength and power. It is part of the Short Physical Performance Battery (SPPB) used in most frailty research, and it needs no equipment beyond a chair.</p>
-  <div class="why"><strong>Decision:</strong> we convert your time to the standard SPPB chair score (Guralnik et al., 1994), because that is how NHATS records the test. 11.19 s or faster scores 4, up to 13.69 s scores 3, up to 16.69 s scores 2, up to 60 s scores 1, and unable (or skipped) scores 0.</div>
+  <div class="why"><strong>Decision:</strong> we convert your time to the standard SPPB chair score (Guralnik et al., 1994), because that is how NHATS records the test. Under 11.2 s scores 4, under 13.7 s scores 3, under 16.7 s scores 2, up to 60 s scores 1, and over 60 s or unable scores 0. These are the cut-offs in the team's model, rounded from Guralnik's 11.19 / 13.69 / 16.69 s. If the camera fails, we ask you to try again; a score of 0 is used only when you tell us you cannot stand up from a chair by yourself.</div>
   <p>We also show where your time sits among women your age, using English Longitudinal Study of Ageing (ELSA) reference values for women (Grgic et al., <em>GeroScience</em> 2026).</p>
   <p>In the synthetic NHATS data, the share of women who were frail 10 years later rose from 21% for a chair score of 4 to 66% for women unable to do the test.</p>
 
-  <h2>How we estimate your 10-year frailty chance</h2>
-  <p>We fitted a logistic regression to NHATS women aged 65 and over (4,925 women in the synthetic file). The outcome is frailty (3 or more phenotype signs) 10 years later. On a held-out 30% of the data the model's AUC was 0.78, and predicted and observed rates agreed within 3 points in every tenth of risk.</p>
+  <h2>How we estimate your chance of being frail in 10 years</h2>
+  <p>We use the team's NHATS prediction model: a logistic regression on 4,925 synthetic observations of women aged 65 and over, split into 3,939 for training and 986 held out for testing. The outcome is <strong>frailty status at year 10</strong> (a frailty score of 3 or more), which is not the same as the chance of becoming frail at some point during the 10 years. On the held-out data the AUROC was 0.778 (95% CI 0.749–0.807) and the Brier score was 0.187.</p>
   <div class="tablewrap"><table>
     <tr><th>Your answer</th><th>Odds ratio (synthetic)</th><th>Why it is included</th></tr>
-    <tr><td>Age, per 10 years (ages over 90 count as 90)</td><td class="n">1.80</td><td>Frailty rises with age in every cohort.</td></tr>
-    <tr><td>BMI under 18.5</td><td class="n">1.89</td><td>Low weight is part of the "shrinking" sign of frailty (Fried 2001).</td></tr>
-    <tr><td>BMI 30 or more</td><td class="n">1.65</td><td>Obesity also raises frailty risk, giving a U-shaped pattern.</td></tr>
-    <tr><td>PHQ-2 mood score, per point</td><td class="n">1.31</td><td>Low mood and loss of interest are linked to exhaustion and low activity.</td></tr>
-    <tr><td>SPPB chair score 3 / 2 / 1 / 0 vs 4</td><td class="n">1.67 / 2.28 / 2.96 / 4.21</td><td>Slower chair stands mean weaker legs.</td></tr>
-    <tr><td>Self-rated health Very good / Good / Fair / Poor vs Excellent</td><td class="n">1.48 / 1.97 / 2.54 / 2.80</td><td>People's own rating of their health predicts later decline.</td></tr>
+    <tr><td>Age, per 10 years (ages over 90 count as 90)</td><td class="n">1.73</td><td>Frailty rises with age in every cohort.</td></tr>
+    <tr><td>BMI, per 5 units higher</td><td class="n">1.18</td><td>Higher body weight is linked to slower walking and lower activity.</td></tr>
+    <tr><td>PHQ-2 mood score, per point (0–6)</td><td class="n">1.30</td><td>Low mood and loss of interest are linked to exhaustion and low activity.</td></tr>
+    <tr><td>Smoking: former / current vs never</td><td class="n">1.08 / 1.73</td><td>Smoking speeds loss of lung and muscle function.</td></tr>
+    <tr><td>Chair stand score, per point lower (0 vs 4: 3.76)</td><td class="n">1.39</td><td>Slower chair stands mean weaker legs.</td></tr>
+    <tr><td>Self-rated health Very good / Good / Fair / Poor vs Excellent</td><td class="n">1.46 / 1.79 / 2.41 / 2.63</td><td>People's own rating of their health predicts later decline.</td></tr>
   </table></div>
   <div class="why"><strong>Decisions:</strong>
     <ul>
-      <li>We kept the self-rated health question (Excellent to Poor, the wording used by NHANES, NHATS, ELSA and the SF-36) because the model needs it. It is not in the NHANES variable plan, so we added it.</li>
-      <li>We left out smoking. It is not in the survey plan and barely changed accuracy (AUC 0.771 with smoking, 0.769 without).</li>
-      <li>We report 10-year risk because NHATS follows the same women over time, which a single survey cannot.</li>
-      <li>Age counts up to 90, the oldest age group NHATS reports. The age box accepts up to 122, the oldest verified age of any person (Jeanne Calment, 122 years 164 days; <a href="https://www.guinnessworldrecords.com/news/2024/2/oldest-person-ever-122-year-old-jeanne-calments-extraordinary-life-765016" target="_blank" rel="noopener">Guinness World Records</a>).</li>
+      <li>The survey asks about smoking (never, former, current) and self-rated health (Excellent to Poor) because the model needs them. Neither is in the NHANES variable collection plan, so we added them.</li>
+      <li>Age counts up to 90, the oldest age group NHATS reports. The model itself has no age cap, so without one a 110-year-old would be scored far outside the data. The age box accepts up to 122, the oldest verified age of any person (Jeanne Calment, 122 years 164 days; <a href="https://www.guinnessworldrecords.com/news/2024/2/oldest-person-ever-122-year-old-jeanne-calments-extraordinary-life-765016" target="_blank" rel="noopener">Guinness World Records</a>).</li>
+      <li>No clinical cut-offs are defined, so we show the percentage and do not label it low or high risk.</li>
     </ul></div>
-  <p class="note">Known gaps: the synthetic file has no deaths, so 42% of women are frail at 10 years, even those who start aged over 100. The real NHATS analysis must handle people who die or leave the study.</p>
+  <p class="note">Known gaps: this is a synthetic-data proof of concept and is not clinically validated. Real-world calibration, deaths during follow-up, loss to follow-up and transportability to other populations have not been checked, and the camera's chair-stand timing has not been validated. The model treats BMI as a straight line, so it gives very thin women a lower risk, although Fried's "shrinking" sign says low weight raises it. We will check this on real NHATS data.</p>
 
   <h2>How we assign your frailty level</h2>
   <p>The level uses the HERizon Frailty Scoring rules, a draft rule set built from the NHANES items. It approximates the 7-level Clinical Frailty Scale (Rockwood et al., <em>CMAJ</em> 2005). Rules are checked from level 7 down, and the first one that fits is used.</p>
