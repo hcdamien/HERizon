@@ -1,0 +1,48 @@
+/* Shared HERizon site styles: colours, type, header and navigation, content pages.
+   The calculator keeps its own page styles and loads this file for the header. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f5,#1b1216);--card:light-dark(#fff,#24171d);--ink:light-dark(#22161b,#f4ecef);--mute:light-dark(#6d5a62,#bba8b0);--plum:light-dark(#7a1f3d,#f08aa9);--plumbg:#7a1f3d;--sun:#f2a541;--coral:light-dark(#9a4f06,#f2a541);--line:light-dark(#e6d8de,#3b2a31);--soft:light-dark(#f3e3e9,#3a1a26)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+
+/* header */
+.top{background:var(--plumbg);color:#fff;padding:clamp(14px,2vw,22px) max(5vw,16px) clamp(14px,2vw,20px);position:relative;z-index:10}
+.masthead{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:0 0 12px}
+.home{font:800 clamp(22px,3vw,30px)/1 Figtree,system-ui,sans-serif;color:#fff;text-decoration:none;border:2px solid rgba(255,255,255,.55);border-radius:12px;padding:8px 14px;min-height:48px;display:inline-flex;align-items:center}
+.home:hover{background:rgba(255,255,255,.12)}
+.home:focus-visible,.nav a:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.sitename{font-size:clamp(17px,2.2vw,24px);font-weight:600;line-height:1.2;opacity:.95}
+.nav{display:flex;flex-wrap:wrap;gap:4px;font-size:17px}
+.nav a{color:#f6e6ec;text-decoration:none;padding:8px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+.nav a+a{position:relative}
+.nav a+a::before{content:"";position:absolute;left:-2px;top:30%;bottom:30%;border-left:1px solid rgba(255,255,255,.35)}
+.nav a:hover{background:rgba(255,255,255,.12)}
+.nav a[aria-current=page]{background:var(--sun);color:#2a1a10;font-weight:700}
+.top .rail{margin-top:12px}
+
+/* content pages */
+.page{max-width:880px;margin:0 auto;padding:clamp(28px,4vw,52px) max(5vw,16px) 72px}
+.page h1{font-size:clamp(34px,5.4vw,50px);line-height:1.05;margin:0 0 .4em;font-weight:800;text-wrap:balance}
+.page h2{font-size:clamp(24px,3.4vw,32px);line-height:1.15;margin:1.6em 0 .5em;font-weight:800;text-wrap:balance}
+.page h3{font-size:21px;margin:1.2em 0 .3em}
+.page p,.page li{max-width:66ch}
+.lede{font-size:clamp(20px,2.4vw,23px)}
+.note{font-size:16px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px);margin:0 0 20px}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:#2a1a10;background:light-dark(#fde3bd,#f2a541);border-radius:999px;padding:2px 10px;vertical-align:middle}
+.why{border-left:4px solid var(--sun);padding:4px 0 4px 16px;margin:14px 0}
+.why strong{color:var(--plum)}
+table{border-collapse:collapse;width:100%;font-size:17px;margin:10px 0 18px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mute);font-size:15px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+.refs{padding-left:1.4em;font-size:17px}.refs li{margin:0 0 10px}
+a{color:var(--plum)}
+.btn{display:inline-flex;align-items:center;font:inherit;font-weight:700;font-size:22px;min-height:60px;padding:12px 28px;border-radius:12px;border:2px solid var(--plum);background:var(--plum);color:var(--bg);text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--plum)}
+.btn:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid3 .card{margin:0}.grid3 h3{margin-top:0;color:var(--plum)}
+.foot{border-top:1px solid var(--line);margin-top:48px;padding-top:18px}
+@media(max-width:700px){.grid3{grid-template-columns:minmax(0,1fr)}.nav{font-size:16px}.nav a{padding:8px 10px}.nav a+a::before{display:none}}

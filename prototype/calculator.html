@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator · HERizon Women's Health and Frailty Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+/* VOICE: calm, warm, plain-spoken; matches the HERizon calculator.
+   IDEA: a large-print clinic slip you move through one step at a time.
+   PICTURE: each screen's working thing (chair steps, live camera, survey, the result gauge and scale ladder).
+   COLOUR and TYPE: HERizon berry header, warm off-white, white cards, saffron accent; Figtree.
+   LAYOUT: one centred column up to 880px, step pills in the header, one big primary button per screen. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f5,#1b1216);--card:light-dark(#fff,#24171d);--ink:light-dark(#22161b,#f4ecef);--mute:light-dark(#6d5a62,#bba8b0);--plum:light-dark(#7a1f3d,#f08aa9);--plumbg:#7a1f3d;--sun:#f2a541;--coral:light-dark(#9a4f06,#f2a541);--line:light-dark(#e6d8de,#3b2a31);--soft:light-dark(#f3e3e9,#3a1a26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;text-wrap:balance;margin:0 0 .5em;font-weight:800}h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(28px,4.4vw,38px)}
+p{margin:0 0 1em;max-width:62ch}
+.rail{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:0;padding:0;font-size:15px}
+.rail li{flex:0 0 auto;border-radius:999px;background:rgba(255,255,255,.14);color:#f6e6ec}
+.rail li>*{display:block;padding:6px 14px}.rail button{font:inherit;color:inherit;background:none;border:0;border-radius:999px;cursor:pointer;min-height:36px}
+.rail button:hover{background:rgba(255,255,255,.12)}.rail button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.rail li.locked{opacity:.7}
+.rail li.on{background:var(--sun);color:#2a1a10;font-weight:600}.rail li.done{color:#fff}
+.rail b{font-weight:inherit;margin-right:.35em}.rail b::after{content:" ·"}.rail .num{display:none}
+main{max-width:880px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px) 64px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,30px);margin:0 0 22px}
+.btn{font:inherit;font-weight:700;font-size:22px;min-height:60px;padding:12px 28px;border-radius:12px;border:2px solid var(--plum);background:var(--plum);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--plum)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible+span,a:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.note{font-size:16px;color:var(--mute)}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:#2a1a10;background:light-dark(#fde3bd,#f2a541);border-radius:999px;padding:2px 10px;vertical-align:middle}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero svg{width:100%;height:auto}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:start}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--soft);color:var(--plum);font-weight:700;font-size:24px}
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;text-align:center}
+.calc div{background:var(--soft);border-radius:14px;padding:16px}.calc strong{display:block;font-size:24px;color:var(--plum)}
+/* test screen */
+#test{position:fixed;inset:0;background:#000;color:#fff;z-index:5}
+#test video,#test canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#test .demo{position:absolute;inset:0;display:grid;place-items:center;background:#1d1219}
+#test [hidden]{display:none!important}
+#test .demo svg{height:62vh;width:auto}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px max(3vw,14px);background:linear-gradient(#000c,#0000)}
+.time{font-size:clamp(64px,13vw,150px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000}
+.time small{font-size:.35em;opacity:.8}
+.reps{display:flex;gap:10px}.reps i{width:clamp(34px,6vw,58px);height:clamp(34px,6vw,58px);border-radius:50%;border:4px solid #fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:clamp(18px,3vw,26px)}
+.reps i.on{background:#f2a541;border-color:#f2a541;color:#2a1a10}
+.msg{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font-size:clamp(28px,5vw,48px);font-weight:700;text-align:center;text-shadow:0 2px 14px #000;width:min(90vw,800px)}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:16px max(3vw,14px) 22px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;background:linear-gradient(#0000,#000d)}
+.bar .btn{background:#fff;color:#1b1219;border-color:#fff}.bar .btn.ghost{background:#0008;color:#fff}
+.bar .stat{font-size:16px;flex-basis:100%;text-align:center;opacity:.9}
+/* survey */
+.basics{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 4px}.basics>div{flex:0 0 auto}
+.lab{display:block;font-weight:600;margin:0 0 6px}
+.basics input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:7.5em;min-height:52px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{font:inherit;font-size:18px;border:0;background:transparent;color:var(--ink);padding:10px 18px;min-height:52px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--plumbg);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+.draft{background:light-dark(#fff3df,#3a2a12);border-radius:10px;padding:12px 14px;font-size:16px;margin:18px 0 0;max-width:none}
+.grp{margin-top:28px}.grp h3{font-size:22px;margin:0 0 4px;line-height:1.2}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+@media(max-width:640px){.q{grid-template-columns:minmax(0,1fr)}.seg{flex-wrap:wrap}}
+textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.q[hidden],.grp[hidden]{display:none!important}
+.q.wide{grid-template-columns:minmax(0,1fr)}.q.wide .seg{flex-wrap:wrap;justify-self:start}
+.seg button{white-space:nowrap}
+.refs{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px}
+.refs summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center}
+.refs ol{padding-left:1.3em;font-size:17px}.refs li{margin:0 0 14px}.refs a{color:var(--plum)}.opts7{color:var(--mute)}
+.bar2{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:22px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* results */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+.big{font-size:clamp(72px,14vw,120px);font-weight:700;line-height:1;color:var(--plum)}
+.gauge{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,#e7b3c3,#c2577b 50%,#7a1f3d);margin:36px 0 10px}
+.gauge b{position:absolute;top:-14px;width:5px;height:46px;background:var(--sun);border-radius:3px;transform:translateX(-50%)}
+.ticks{display:flex;justify-content:space-between;font-size:15px;color:var(--mute)}
+.sh{font-size:24px;margin:26px 0 4px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.tabs button{font:inherit;font-weight:700;font-size:19px;min-height:52px;padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--plumbg);border-color:var(--plumbg);color:#fff}
+.tabs button:focus-visible,.lvl:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.levels{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lvl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;font:inherit;color:var(--ink);padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.lvl .rng{font-size:16px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lvl .more{grid-column:1/-1;display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+.lvl .more>span{overflow:hidden;font-size:17px;color:var(--mute)}
+.lvl.open .more{grid-template-rows:1fr}.lvl.open .more>span{padding-top:6px}
+.lvl.on{border-color:var(--plum);background:var(--plum);color:var(--bg);font-weight:700}.lvl.on .rng,.lvl.on .more>span{color:inherit;font-weight:400}
+.lvl .you{font-size:14px;font-weight:600;background:var(--sun);color:#2a1a10;border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+.ext{color:var(--plum);font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.met h3{font-size:20px;margin:0 0 6px;line-height:1.2}
+.mbig{font-size:clamp(52px,9vw,76px);font-weight:800;line-height:1;color:var(--plum)}
+.meter{height:14px;border-radius:7px;background:var(--soft);margin:14px 0 10px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#e7b3c3,#7a1f3d);transition:width 1s ease}
+.factors{margin:0;padding-left:1.2em}.factors li{margin:4px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{background:var(--soft);border-radius:999px;padding:6px 14px}.chips span.un{background:none;border:1px dashed var(--mute)}
+.calcd{margin-top:12px}.calcd summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:700px){.metrics{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.hero,.res,.calc{grid-template-columns:minmax(0,1fr)}.rail b{display:none}.rail li{flex-basis:44px;text-align:center}.rail .lbl{display:none}.rail .num{display:inline}}
+@media(prefers-reduced-motion:no-preference){.gauge b{transition:left 1.2s cubic-bezier(.2,.8,.2,1)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="masthead"><a class="home" href="index.html">HERizon</a><span class="sitename">Women's Health and Frailty Calculator</span></div>
+  <nav class="nav" aria-label="Site"><a href="about-us.html">About Us</a><a href="calculator.html" aria-current="page">Calculator</a><a href="about-frailty.html">About Frailty</a><a href="about-health-metrics.html">About Health Metrics</a></nav>
+  <ol class="rail" id="rail" aria-label="Calculator steps"></ol>
+</header>
+<main>
+
+<section id="landing" data-step="1">
+  <div class="hero">
+    <div>
+      <h1>Check your strength and steadiness in five minutes</h1>
+      <p>A short chair exercise and a few questions give you an estimate of your frailty risk, so you can talk to your care team early.</p>
+      <div class="row"><button class="btn" data-go="about">Get started</button></div>
+      <p class="note" style="margin-top:18px">You will need a sturdy chair without wheels, and a laptop or phone with a camera.</p>
+    </div>
+    <svg viewBox="0 0 320 300" role="img" aria-label="A woman rising from a chair">
+      <ellipse cx="160" cy="282" rx="130" ry="12" fill="var(--soft)"/>
+      <g fill="var(--plum)" opacity=".28"><rect x="70" y="150" width="96" height="14" rx="5"/><rect x="72" y="70" width="14" height="90" rx="6"/><rect x="76" y="160" width="10" height="120"/><rect x="150" y="160" width="10" height="120"/></g>
+      <g fill="none" stroke="var(--plum)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M188 152 L196 216 L196 276"/><path d="M182 150 L176 214 L180 276"/>
+        <path d="M184 150 L190 70"/><path d="M186 92 L214 124 L236 116" stroke-width="13"/>
+      </g>
+      <circle cx="194" cy="46" r="22" fill="var(--plum)"/>
+      <path d="M232 98 a40 40 0 0 1 30 -48" fill="none" stroke="var(--coral)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M254 46 l12 4 -6 11" fill="none" stroke="var(--coral)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+</section>
+
+<section id="about" data-step="2" hidden>
+  <h2>What this check measures</h2>
+  <p>Frailty means the body has less reserve to bounce back from illness or a fall. It is common, it often goes unnoticed, and it can improve with exercise, nutrition and support. Many studies of frailty under-represent women, who live longer with it.</p>
+  <div class="card">
+    <h2 style="font-size:26px">Part 1: Five times sit to stand</h2>
+    <p>You stand up from a chair and sit down again five times, as quickly as you safely can. The camera watches your hips and knees to count each stand and time the test. Slower times are linked with weaker leg muscles and higher frailty risk.</p>
+    <h2 style="font-size:26px">Part 2: A quick survey</h2>
+    <p style="margin:0">About 35 short questions from the US national health survey (NHANES): health conditions, bone health, falls, walking, daily activities and mood, plus your age, height and weight.</p>
+  </div>
+  <div class="card">
+    <h2 style="font-size:26px">How we calculate your result <span class="tag">Synthetic data</span></h2>
+    <div class="calc"><div><strong>Chair test time</strong>seconds for five stands</div><div><strong>Health questions</strong>NHANES-based survey</div><div><strong>Risk estimate</strong>Your estimated future strength and quality of life</div></div>
+    <p class="note" style="margin:14px 0 0">Both parts are combined in a statistical model that gives a probability. Your answers also place you on a 7-level frailty scale based on the Clinical Frailty Scale. The models are fitted to synthetic data for now. <a href="about-frailty.html">How we built them</a>.</p>
+  </div>
+  <div class="row"><button class="btn ghost" data-go="landing">Back</button><button class="btn" data-go="camera">Continue</button></div>
+</section>
+
+<section id="camera" data-step="3" hidden>
+  <h2>Set up your camera</h2>
+  <ol class="steps">
+    <li><div><strong>Place your chair</strong><br>Put a sturdy chair against a wall so it cannot slide.</div></li>
+    <li><div><strong>Position the camera sideways</strong><br>Set your device about 2 to 3 metres away, at hip height, so it sees your whole body from the side.</div></li>
+    <li><div><strong>Allow camera access</strong><br>When your browser asks, choose <em>Allow</em>. The video stays on your device and is not recorded or uploaded.</div></li>
+    <li><div><strong>Sit with arms crossed</strong><br>Sit back in the chair with your arms crossed over your chest. Press Start when you are ready.</div></li>
+  </ol>
+  <div class="card" style="margin-top:22px">
+    <p style="margin:0 0 12px"><strong>Choose how to run the test</strong></p>
+    <div class="row" style="margin:0">
+      <button class="btn" id="useCam">Allow camera</button>
+      <label class="btn ghost" style="display:inline-flex;align-items:center">Use a recorded video<input type="file" id="vidFile" accept="video/*" hidden></label>
+      <button class="btn ghost" id="useSim">Practice without camera</button>
+    </div>
+    <p class="note" id="camMsg" role="status" style="margin:14px 0 0">Stop at any time if you feel pain, dizzy or unsteady.</p>
+  </div>
+  <div class="card skip">
+    <button class="btn ghost" id="skipTest">If you cannot stand and/or sit by yourself, please skip this step</button>
+    <p class="note" style="margin:10px 0 0">You will go straight to the health questions. Your result will be based on those answers only.</p>
+  </div>
+  <div class="row"><button class="btn ghost" data-go="about">Back</button></div>
+</section>
+
+<section id="test" data-step="4" hidden aria-label="Sit to stand test">
+  <video id="vid" playsinline muted autoplay></video>
+  <canvas id="cv"></canvas>
+  <div class="demo" id="demo" hidden><svg viewBox="0 0 200 300" aria-hidden="true"><g id="fig" fill="none" stroke="#f2a541" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path id="legs"/><path id="torso"/><circle id="head" r="15" fill="#f2a541" stroke="none"/></g><rect x="30" y="170" width="80" height="10" fill="#6b4a63"/></svg></div>
+  <div class="hud">
+    <div class="time" aria-live="off"><span id="clock">0.0</span><small> s</small></div>
+    <div><div class="reps" id="reps" aria-label="Stands completed"></div></div>
+  </div>
+  <div class="msg" id="msg" role="status">Sit with arms crossed, then press Start</div>
+  <div class="bar">
+    <button class="btn" id="startBtn">Start</button>
+    <button class="btn ghost" id="tapBtn" hidden>Count a stand</button>
+    <button class="btn ghost" id="redo">Restart</button>
+    <button class="btn ghost" id="quit">Exit</button>
+    <div class="stat" id="stat">Pose tracking: loading</div>
+  </div>
+</section>
+
+<section id="survey" data-step="5" hidden>
+  <h2>Health questions</h2>
+  <p class="note">Questions from the US National Health and Nutrition Examination Survey (NHANES), following the HERizon variable collection plan. Questions marked optional can be skipped.</p>
+  <div class="basics">
+    <div><label class="lab" for="age">Age</label><input id="age" type="number" min="65" max="122" placeholder="e.g. 72" inputmode="numeric"></div>
+    <div><label class="lab" for="ht">Height (inches)</label><input id="ht" type="number" min="48" max="84" step="0.1" placeholder="e.g. 63" inputmode="decimal"></div>
+    <div><label class="lab" for="wt">Weight (pounds)</label><input id="wt" type="number" min="60" max="500" step="0.1" placeholder="e.g. 150" inputmode="decimal"></div>
+    <div><label class="lab" for="wt1">Weight a year ago (pounds, optional)</label><input id="wt1" type="number" min="60" max="500" step="0.1" placeholder="e.g. 155" inputmode="decimal"></div>
+  </div>
+  <p class="draft">Draft item list from the HERizon Variable Collection Plan (NHANES 2017–March 2020; falls from NHANES 2021–2023). Wording is lightly shortened and should be checked against the NHANES codebooks.</p>
+  <div id="qs"></div>
+  <div class="grp"><h3><label for="other">Other long-term conditions</label></h3>
+    <p class="note" style="margin:0 0 8px">Any other chronic conditions not listed above. Separate them with commas. Optional. These are shown on your results but are not yet part of the calculation.</p>
+    <textarea id="other" rows="3" placeholder="e.g. rheumatoid arthritis, glaucoma"></textarea>
+    <p class="note" id="recog" aria-live="polite" style="margin:8px 0 0"></p></div>
+  <div class="bar2"><span id="qcount" class="note"></span>
+    <div class="row" style="margin:0"><button class="btn ghost" data-go="camera">Redo chair test</button><button class="btn" id="seeRes" disabled>See my result</button></div></div>
+</section>
+
+<section id="results" data-step="6" hidden>
+  <h2>Your results</h2>
+  <div class="tabs" role="tablist" aria-label="Results">
+    <button type="button" role="tab" id="tab-mob" aria-controls="pane-mob" aria-selected="true">Your Mobility Outlook</button>
+    <button type="button" role="tab" id="tab-hm" aria-controls="pane-hm" aria-selected="false" tabindex="-1">Your Health Metrics</button>
+  </div>
+
+  <div role="tabpanel" id="pane-mob" aria-labelledby="tab-mob">
+    <div class="card res">
+      <div>
+        <div class="big"><span id="pct">0</span>%</div>
+        <p style="margin:6px 0 0">estimated chance of frailty within 10 years</p>
+        <p style="font-size:24px;margin:10px 0 0">Your answers match frailty scale level: <strong id="band">Well</strong></p>
+      </div>
+      <div>
+        <div class="gauge" aria-hidden="true"><b id="needle" style="left:0"></b></div>
+        <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+        <p class="note" style="margin:16px 0 0" id="inputs"></p>
+      </div>
+    </div>
+    <h3 class="sh">Frailty scale levels (7-point Clinical Frailty Scale)</h3>
+    <p class="note">Hover over or tap a level to see what it looks like day to day. <span class="tag">Draft rules</span> The level comes from the HERizon scoring rules (daily activities, memory, walking, chair test and a set of warning signs). It is a score based on the Clinical Frailty Scale, not a clinical rating.</p>
+    <ol class="levels" id="ladder"></ol>
+    <p style="margin:16px 0 0"><a class="ext" href="https://www.dal.ca/sites/gmr/our-tools/clinical-frailty-scale.html" target="_blank" rel="noopener">Learn more about the Clinical Frailty Scale (Dalhousie University)</a></p>
+  </div>
+
+  <div role="tabpanel" id="pane-hm" aria-labelledby="tab-hm" hidden>
+    <div class="metrics">
+      <div class="card met">
+        <h3>Chance of a fall in the next year</h3>
+        <div class="mbig"><span id="fall">0</span>%</div>
+        <div class="meter" aria-hidden="true"><i id="fallBar"></i></div>
+        <p class="note" id="fallWhy"></p>
+      </div>
+      <div class="card met">
+        <h3>Chance of osteoporosis in the next 10 years</h3>
+        <div class="mbig"><span id="osteo">0</span>%</div>
+        <div class="meter" aria-hidden="true"><i id="osteoBar"></i></div>
+        <p class="note" id="osteoWhy"></p>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 8px">Factors behind these numbers</h3>
+      <ul class="factors" id="factors"></ul>
+      <h3 style="margin:18px 0 8px">Your long-term conditions</h3>
+      <div id="comorb"></div>
+    </div>
+    <p class="note"><span class="tag">Synthetic data</span> These models were fitted to synthetic (simulated) data. Refit them on the real NHANES and NHATS files before anyone relies on the numbers.</p>
+    <details class="refs" id="evid"><summary>Data and sources behind these numbers</summary><div id="evidBody"></div></details>
+  </div>
+
+  <div class="card" style="margin-top:22px">
+    <p style="margin:0"><strong>This is not a diagnosis.</strong> Share these results with your doctor or nurse, who can talk through what they mean for you.</p>
+    <details class="calcd"><summary>How these are calculated</summary><div id="calcBody"></div></details>
+  </div>
+  <div class="row"><button class="btn" data-go="landing" id="again">Start over</button></div>
+</section>
+</main>
+
+<script src="../frailty-calc.js"></script>
+<script type="module">
+{
+const $=s=>document.querySelector(s);
+const STEPS=[["landing","Welcome"],["about","About"],["camera","Set up"],["test","Chair test"],["survey","Survey"],["results","Result"]];
+// Health questions: HERizon Variable Collection Plan (NHANES 2017-March 2020; falls NHANES 2021-2023).
+const YN=[["No",0],["Yes",1]], YND=[["No",0],["Yes",1],["Don't know",9]];
+const DIFF=[["No difficulty",0],["Some difficulty",1],["Much difficulty",2],["Unable to do",3]];
+const PHQ=[["Not at all",0],["Several days",1],["More than half the days",2],["Nearly every day",3]];
+// Self-rated health is not in the variable plan, but the NHATS frailty model needs it (kept from the earlier survey).
+const SRH=[["Excellent",1],["Very good",2],["Good",3],["Fair",4],["Poor",5]];
+const CONDS16=[["arthritis","Arthritis"],["hypertension","Hypertension, also called high blood pressure"],["high_cholesterol","High blood cholesterol"],
+ ["diabetes","Diabetes or sugar diabetes (other than during pregnancy)"],["chd","Coronary heart disease"],["chf","Congestive heart failure"],["angina","Angina, also called angina pectoris"],
+ ["heart_attack","A heart attack (myocardial infarction)"],["stroke","A stroke"],["copd","COPD, emphysema or chronic bronchitis"],["asthma","Asthma"],["cancer","Cancer or a malignancy of any kind"],
+ ["kidneys","Weak or failing kidneys (not kidney stones, bladder infections or incontinence)"],["liver","Any kind of liver condition"],["thyroid","A thyroid problem"]];
+// [id, question, options, {opt:true optional, show:()=>bool}]
+const Q=[
+ ["Chronic conditions: has a doctor or other health professional ever told you that you had…",CONDS16.map(([id,t])=>[id,t,id==="diabetes"?[["No",0],["Yes",1],["Borderline",2]]:YN])],
+ ["Bone health",[
+  ["osteoporosis","Has a doctor ever told you that you had osteoporosis, sometimes called thin or brittle bones?",YN],
+  ["osteo_med","Have you ever been told by a doctor or other health care professional to take a prescribed medicine for osteoporosis?",YN,{opt:true,show:()=>S.ans.osteoporosis===1}],
+  ["hipfx","Has a doctor ever told you that you broke or fractured your hip?",YN],
+  ["hipfx_age","Were you under 50, or 50 or older, the first time?",[["Under 50",0],["50 or older",1]],{show:()=>S.ans.hipfx===1}]]],
+ ["In the past 12 months",[
+  ["hosp","Were you a patient in a hospital overnight?",YN],
+  ["falls","How many times have you fallen? (Falling means unexpectedly dropping to a lower surface.)",[["Never",0],["1–2",1],["3–4",2],["5–9",3],["10 or more",4]]],
+  ["fall_injury","Did you have an injury that resulted from falling?",YN,{show:()=>S.ans.falls>0}]]],
+ ["Memory and walking",[
+  ["memory","Are you limited in any way because of difficulty remembering or because you experience periods of confusion?",YN],
+  ["equip","Because of a health problem, do you have difficulty walking without using any special equipment, such as a cane, walker or wheelchair?",YN],
+  ["walk","By yourself and without using any special equipment, how much difficulty do you have walking a quarter of a mile (2 or 3 blocks)?",[...DIFF,["Do not do",4]],{show:()=>S.ans.equip!==1}]]],
+ ["Daily activities: by yourself and without special equipment, how much difficulty do you have…",[
+  ["adl_walk","Walking between rooms on the same floor",DIFF],["adl_bed","Getting in or out of bed",DIFF],["adl_eat","Using a fork, knife and cup to eat",DIFF],["adl_dress","Dressing yourself",DIFF]]],
+ ["Over the last 2 weeks, how often have you been bothered by…",[
+  ["phq1","Little interest or pleasure in doing things",PHQ],["phq2","Feeling down, depressed or hopeless",PHQ]]],
+ ["Overall health",[["srh","In general, would you say your health is…",SRH]]],
+ ["Women's health (optional)",[
+  ["lmp_range","About how old were you when you had your last menstrual period? If you know the exact age, type it in the box instead.",[["Under 30",1],["30–34",2],["35–39",3],["40–44",4],["45–49",5],["50–54",6],["55+",7],["Don't know",9]],{opt:true,lmp:true}],
+  ["hrt","Have you ever used female hormones such as estrogen and progesterone? Include pills, creams, patches and injections, but not birth control or fertility treatment.",YND,{opt:true}],
+  ["bc","Have you ever used birth control pills, patches, rings, implants, IUDs or injections for any reason?",YND,{opt:true}],
+  ["preg","Have you ever been pregnant? Include live births, miscarriages, stillbirths, tubal pregnancies and abortions.",YND,{opt:true}],
+  ["gdm","During any of your pregnancies, were you ever told by a doctor or other health professional that you had diabetes or gestational diabetes? Do not include diabetes you knew about before the pregnancy.",[["No",0],["Yes",1],["Borderline",2],["Don't know",9]],{opt:true,show:()=>S.ans.preg===1}]]]];
+// Published versions of the self-rated health question, shown under it for reference.
+const REFS=[
+ ["English Longitudinal Study of Ageing (ELSA), wave 1","Version A: “Would you say your health is…” Version B: “How is your health in general? Would you say it was…”","A: Excellent · Very good · Good · Fair · Poor. B: Very good · Good · Fair · Bad · Very bad (respondents randomly given one)","Bowling & Windsor, J Epidemiol Community Health 2008;62:81–5","https://eprints.kingston.ac.uk/17226/"],
+ ["SF-36 / RAND 36-Item Health Survey, item 1","“In general, would you say your health is:”","Excellent · Very good · Good · Fair · Poor","RAND Health Care","https://www.rand.org/health-care/surveys_tools/mos/36-item-short-form/survey-instrument.html"],
+ ["US National Health Interview Survey (NHIS)","“Would you say your health in general is…”","Excellent · Very good · Good · Fair · Poor","Garbarski, Schaeffer & Dykema, Qual Life Res 2015;24(6):1443–53","https://pmc.ncbi.nlm.nih.gov/articles/PMC4440847/"],
+ ["NHANES, HUQ010","“Would you say your health in general is…”","Excellent · Very good · Good · Fair · Poor","NHANES Hospital Utilization questionnaire","https://wwwn.cdc.gov/nchs/nhanes/"],
+ ["National Health and Aging Trends Study (NHATS)","“Would you say that in general your health is…”","Excellent · Very good · Good · Fair · Poor","NHATS (the source of the frailty model)","https://www.nhats.org/"]];
+// 7-point Clinical Frailty Scale names (Rockwood et al., CMAJ 2005), as used in the HERizon Frailty Scoring sheet.
+const CFS=[
+ [1,"Very fit","Robust, active and energetic","Robust, active, energetic, well motivated and fit. Commonly exercises regularly and is among the fittest for their age."],
+ [2,"Well","No active disease","No active disease, but less fit than people in the very fit group."],
+ [3,"Well, with treated comorbid disease","Health problems controlled","Disease symptoms are well controlled compared with the next level."],
+ [4,"Apparently vulnerable","Not dependent, but slowed up","Not frankly dependent, but commonly feels slowed up or has disease symptoms."],
+ [5,"Mildly frail","Some help with bigger tasks","Limited dependence on others for instrumental activities of daily living, such as shopping, housework or managing money."],
+ [6,"Moderately frail","Help inside and outside the home","Help is needed with both instrumental and basic activities of daily living."],
+ [7,"Severely frail","Dependent for personal care","Completely dependent on others for activities of daily living. (In the 2005 scale this level also includes terminal illness, which this tool cannot identify.)"]];
+const S={time:null,ans:{}}; // HERizon is for women: female norms are used throughout
+// Age caps: NHANES public files top-code age at 80, so the falls and osteoporosis models use at most 80.
+// NHATS reports its oldest group as 90+, so the frailty model uses at most 90. The age box accepts up to 122,
+// the oldest verified age of any person (Jeanne Calment, 122 years 164 days; Guinness World Records).
+const AGE_MAX=122, NHANES_TOP=80, NHATS_TOP=90;
+// Multimorbidity warning sign: 5 or more of the 16 conditions (team decision 2026-12-05; the scoring sheet draft used 3,
+// which applied to 67.5% of women in the synthetic data).
+const MULTI_CUT=5;
+
+function show(id){
+  if(!STEPS.some(s=>s[0]===id))id="landing";
+  if(id==="test"&&!T.mode)id="camera";
+  if(id==="results"&&((S.time==null&&!S.skip)||!surveyDone()))id=(S.time==null&&!S.skip)?"camera":"survey";
+  document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==id);
+  const i=STEPS.findIndex(s=>s[0]===id);
+  $("#rail").innerHTML=STEPS.map((s,k)=>{const inner=`<b>Step ${k+1}</b><span class="lbl">${s[1]}</span><span class="num">${k+1}</span>`;
+    const lock=s[0]==="test";
+    return `<li class="${k===i?"on":k<i?"done":""}${lock&&k!==i?" locked":""}" ${k===i?'aria-current="step"':""}>${lock?`<span title="Start the chair test from Set up">${inner}</span>`:`<button type="button" data-go="${s[0]}" aria-label="Go to step ${k+1}: ${s[1]}">${inner}</button>`}</li>`}).join("");
+  if(id!=="test")stopTest();
+  if(id==="test")enterTest();
+  if(id==="results")renderResults();
+  if(location.hash.slice(1)!==id)history.replaceState(null,"","#"+id);
+  scrollTo(0,0);
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+// The step id is also in the URL hash, so the browser jumps to that section on load; keep the page at the top instead.
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+addEventListener("load",()=>scrollTo(0,0));
+
+// ---------- survey ----------
+const seg=(id,opts)=>`<div class="seg" role="group" data-q="${id}">`+opts.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="false">${l}</button>`).join("")+"</div>";
+const ITEMS=Q.flatMap(g=>g[1]);
+$("#qs").innerHTML=Q.map(([t,items])=>`<div class="grp"><h3>${t}</h3>`+items.map(([id,q,o,x])=>`<div class="q${o.length>3?" wide":""}" data-item="${id}" role="group" aria-label="${q}"><span>${q}${x&&x.opt&&!t.includes("optional")?' <em class="note">(optional)</em>':""}</span>${x&&x.lmp?'<input id="lmp" type="number" min="10" max="70" placeholder="Age" inputmode="numeric" aria-label="Exact age at last menstrual period" style="font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:6em;min-height:52px">':""}${seg(id,o)}</div>`).join("")
+ +(t==="Overall health"?`<details class="refs"><summary>How other surveys ask this question (for reference)</summary><p class="note">The 5-point Excellent to Poor scale is shared by NHANES, NHATS, ELSA, HRS, NHIS and the SF-36.</p><ol>${REFS.map(r=>`<li><strong>${r[0]}</strong><br>${r[1]}<br><span class="opts7">${r[2]}</span><br><a href="${r[4]}" target="_blank" rel="noopener">${r[3]}</a></li>`).join("")}</ol></details>`:"")+"</div>").join("")
+ +`<div class="grp" id="wtIntentQ" hidden><h3>Weight change</h3><div class="q" data-item="wt_intent" role="group" aria-label="Was the change intentional"><span>Was the change between your current weight and your weight a year ago intentional?</span>${seg("wt_intent",YN)}</div></div>`;
+const num=id=>{const v=$(id).value;return v===""?undefined:Number(v)};
+const shown=([id,,,x])=>!(x&&x.show)||x.show();
+function sync(){
+  for(const it of ITEMS){const el=document.querySelector(`[data-item="${it[0]}"]`);el.hidden=!shown(it)}
+  const w0=num("#wt1"),w=num("#wt");$("#wtIntentQ").hidden=!(w0&&w&&w0!==w);
+  const need=ITEMS.filter(it=>shown(it)&&!(it[3]&&it[3].opt)).map(it=>it[0]);
+  const missing=need.filter(id=>S.ans[id]===undefined).length+["#age","#ht","#wt"].filter(id=>num(id)===undefined).length;
+  const age=num("#age"), tooYoung=age!==undefined&&age<65, tooOld=age!==undefined&&age>AGE_MAX;
+  $("#qcount").textContent=tooYoung?"HERizon is for women aged 65 and over.":tooOld?"Please check your age: the oldest verified age is 122.":missing?`${missing} question${missing>1?"s":""} left`:"All required questions answered";
+  $("#seeRes").disabled=!!missing||tooYoung||tooOld;
+}
+const surveyDone=()=>!$("#seeRes").disabled;
+$("#qs").addEventListener("click",e=>{const b=e.target.closest(".seg button");if(!b)return;const g=b.parentElement;S.ans[g.dataset.q]=+b.dataset.v;for(const x of g.querySelectorAll("button"))x.setAttribute("aria-pressed",x===b);if(g.dataset.q==="lmp_range")$("#lmp").value="";sync()});
+$("#qs").addEventListener("input",e=>{if(e.target.id==="lmp"&&e.target.value!==""){delete S.ans.lmp_range;for(const x of document.querySelectorAll('[data-q="lmp_range"] button'))x.setAttribute("aria-pressed",false)}});
+for(const id of ["#ht","#wt","#wt1","#age"])$(id).addEventListener("input",sync);
+sync();
+$("#seeRes").onclick=()=>show("results");
+
+// ---------- results ----------
+// Typed "other conditions" are shown on the results but not used in the models. Entries that say the person does NOT
+// have a condition ("none", "no diabetes") or that are about someone else ("mother had a stroke") are ignored.
+const NOT_A_CONDITION=/^(none|nil|nothing|n\/?a|na|no|nope|not applicable|unknown|don'?t know|not sure|-+|\.+|\?+)\.?$|^(no|not|never|without|denies|free of|negative for)\b|\b(family history|mother|father|mum|mom|dad|sister|brother|parent|grandm|grandf|husband|wife|partner)\b/i;
+function typedConditions(){const entries=$("#other").value.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean);
+  const ignored=entries.filter(t=>NOT_A_CONDITION.test(t));
+  return {typed:[...new Map(entries.filter(t=>!ignored.includes(t)).map(t=>[t.toLowerCase(),t])).values()],ignored}}
+function showRecog(){const {typed,ignored}=typedConditions();
+  $("#recog").textContent=[typed.length?`Listed: ${typed.join(", ")}.`:"",ignored.length?`Not counted (no condition, or about someone else): ${ignored.join(", ")}.`:""].filter(Boolean).join(" ")}
+$("#other").addEventListener("input",showRecog);
+
+// ---------- fitted models (SYNTHETIC DATA: refit on real NHANES / NHATS before use) ----------
+// Logistic regressions fitted on the team's synthetic files (2026-12-05). Coefficients are log odds ratios.
+// Frailty within 10 years (Fried phenotype 3+ of 5): NHATS synthetic, women 65+, n=4,925, held-out AUC 0.78.
+const FRAIL={b0:-2.331,age10:.590,under:.638,obese:.501,phq2:.271,chair:[1.438,1.085,.826,.513,0],srh:[0,0,.395,.678,.931,1.030]};
+// Any fall in the past 12 months: HERizon synthetic (NHANES variables), women 65+, n=3,000, held-out AUC 0.67.
+const FALL={b0:-1.926,age10:.198,under:.222,obese:.004,adl_n:.260,walk_some:.054,walk_much:.395,equip:.125,phq2:.178,memory:.074,hosp:.404,ncond:.135,osteo:.293,hipfx50:.358,wloss:.088,arthritis:.078,stroke:.082,diabetes:.132};
+// Diagnosed osteoporosis: HERizon synthetic, n=3,000, held-out AUC 0.69. Evaluated at age + 10 for the 10-year view.
+const OST={b0:-1.414,age10:.650,bmi_c:-.165,hipfx50:1.210,adl_any:.222,walk_much:.286};
+const PAST_FALL_OR=3.22; // history of falls, pooled OR (Li et al., Front Med 2023, PMC9853191)
+const sigma=z=>1/(1+Math.exp(-z)), pct=q=>Math.min(99,Math.max(1,Math.round(100*q)));
+// SPPB repeated chair stand score (Guralnik 1994): 4 if 11.19 s or less, 3 to 13.69, 2 to 16.69, 1 to 60, 0 if unable
+const sppb=()=>S.skip?0:S.time<=11.19?4:S.time<=13.69?3:S.time<=16.69?2:S.time<=60?1:0;
+function features(){
+  const a=S.ans, age=num("#age"), h=num("#ht"), w=num("#wt"), w1=num("#wt1");
+  const bmi=h&&w?703*w/(h*h):null;
+  const walk=a.equip===1?3:a.walk; // NHANES skips the quarter-mile item when equipment is needed: treat as unable
+  const adl=["adl_walk","adl_bed","adl_eat","adl_dress"].map(k=>a[k]);
+  const conds=CONDS16.filter(([k])=>a[k]===1).map(c=>c[1]); // diabetes counts only on "Yes" (borderline does not), as in the data
+  const phq=(a.phq1??0)+(a.phq2??0);
+  const wloss=!!(w1&&w&&w1-w>=10&&a.wt_intent===0);
+  const hipfx50=a.hipfx===1&&a.hipfx_age===1;
+  return {a,age,bmi,walk,adl,conds,ncond:conds.length,phq,wloss,hipfx50,falls:a.falls??0};
+}
+// HERizon Frailty Scoring rules (draft, 7-point). Apply from 7 downward.
+function cfsScore(f){
+  const {a,adl,walk}=f, unable=x=>x===3, t=S.skip?null:S.time;
+  const notes=[];
+  if(unable(a.adl_eat)||adl.filter(unable).length>=3)return {lvl:7,notes:["Unable to do eating, or 3 or more daily activities"]};
+  if([a.adl_walk,a.adl_bed,a.adl_dress].some(unable))return {lvl:6,notes:["Unable to do 1 or 2 daily activities"]};
+  if(adl.some(x=>x===1||x===2)||a.memory===1||S.skip)return {lvl:5,notes:[adl.some(x=>x===1||x===2)?"Some or much difficulty with a daily activity":a.memory===1?"Limited by memory problems or confusion":"Unable to complete 5 chair stands"]};
+  const flags=[];
+  if(t!=null&&t>=13.7&&t<16.7)flags.push("Slow chair stand (13.7–16.7 s)");
+  if(f.falls>0)flags.push("A fall in the past 12 months");
+  if(f.phq>=3)flags.push("Depressive symptoms (PHQ-2 of 3 or more)");
+  if(a.hosp===1)flags.push("Overnight hospital stay in the past 12 months");
+  if(f.bmi!=null&&f.bmi<18.5)flags.push("BMI below 18.5");
+  if(f.ncond+(a.osteoporosis===1?1:0)>=MULTI_CUT||f.hipfx50)flags.push(`${MULTI_CUT} or more chronic conditions, or hip fracture after 50`);
+  if(a.equip===1)flags.push("Needs special equipment to walk");
+  if(f.wloss)flags.push("Unintentional weight loss of 10 lb or more");
+  if(walk===1)flags.push("Some difficulty walking a quarter mile");
+  if(walk===2||walk===3||a.equip===1||(t!=null&&t>=16.7)||flags.length>=2)return {lvl:4,notes:[...(walk===2||walk===3?["Much difficulty or unable to walk a quarter mile"]:[]),...(t!=null&&t>=16.7?["Chair stand 16.7 s or longer"]:[]),...flags]};
+  if(flags.length===1||f.ncond>=1||a.osteoporosis===1||f.hipfx50)return {lvl:3,notes:flags.length?flags:["1 or more chronic conditions (osteoporosis and hip fracture after 50 count)"]};
+  return {lvl:t!=null&&t<=11.19?1:2,notes:[t!=null&&t<=11.19?"Chair stand 11.19 s or faster":"Chair stand 11.20–13.69 s"]};
+}
+function renderResults(){
+  const f=features(), {a,age,bmi}=f, under=bmi!=null&&bmi<18.5, obese=bmi!=null&&bmi>=30, sc=sppb();
+  // frailty within 10 years (NHATS model)
+  const zF=FRAIL.b0+FRAIL.age10*(Math.min(age,NHATS_TOP)-75)/10+(under?FRAIL.under:0)+(obese?FRAIL.obese:0)+FRAIL.phq2*f.phq+FRAIL.chair[sc]+FRAIL.srh[a.srh];
+  const p=pct(sigma(zF));
+  // falls (HERizon model): the model predicts the yearly fall rate for people like you; your own fall history then
+  // splits that rate, using the published OR for a past fall, so the average stays the same.
+  const walkMuch=[2,3,4].includes(f.walk);
+  const zA=FALL.b0+FALL.age10*(Math.min(age,NHANES_TOP)-75)/10+(under?FALL.under:0)+(obese?FALL.obese:0)+FALL.adl_n*f.adl.filter(x=>x>=1).length
+    +(f.walk===1?FALL.walk_some:0)+(walkMuch?FALL.walk_much:0)+(a.equip===1?FALL.equip:0)+FALL.phq2*f.phq+(a.memory===1?FALL.memory:0)
+    +(a.hosp===1?FALL.hosp:0)+FALL.ncond*f.ncond+(a.osteoporosis===1?FALL.osteo:0)+(f.hipfx50?FALL.hipfx50:0)+(f.wloss?FALL.wloss:0)
+    +(a.arthritis===1?FALL.arthritis:0)+(a.stroke===1?FALL.stroke:0)+(a.diabetes===1?FALL.diabetes:0);
+  const base=sigma(zA); let lo=-12,hi=12; // find odds for people who did not fall so that the mix averages to the base rate
+  for(let i=0;i<60;i++){const m=(lo+hi)/2, mix=(1-base)*sigma(m)+base*sigma(m+Math.log(PAST_FALL_OR));if(mix<base)lo=m;else hi=m}
+  const fall=pct(sigma(lo+(f.falls>0?Math.log(PAST_FALL_OR):0)));
+  // osteoporosis (HERizon model, at age + 10)
+  const hasOst=a.osteoporosis===1;
+  const zO=OST.b0+OST.age10*(Math.min(age+10,NHANES_TOP)-75)/10+(bmi!=null?OST.bmi_c*(bmi-28)/5:0)+(f.hipfx50?OST.hipfx50:0)+(f.adl.some(x=>x>=1)?OST.adl_any:0)+(walkMuch?OST.walk_much:0);
+  const osteo=pct(sigma(zO));
+  const c=cfsScore(f), b=CFS[c.lvl-1];
+  $("#pct").textContent=p;$("#band").textContent=b[1];
+  let pc="";
+  if(!S.skip)try{const r=FrailtyCalc.assess({sex:"female",age,ftsstSeconds:S.time});const t=r.tests&&r.tests.ftsst;if(t&&t.available)pc=` That is the ${Math.round(t.percentile)}th percentile for women aged ${t.ageGroup} (ELSA).`}catch(e){}
+  $("#inputs").textContent=(S.skip?"Chair test: skipped (counted as unable to complete 5 stands).":`Chair test: ${S.time.toFixed(1)} seconds for five stands (SPPB chair score ${sc} of 4).${pc}`);
+  $("#ladder").innerHTML=CFS.map((x,i)=>`<li><button type="button" class="lvl${x===b?" on open":""}" aria-expanded="${x===b}" aria-controls="lv${i}"><span>${x[1]}${x===b?'<span class="you">You</span>':""}<br><span style="font-size:16px;font-weight:400;opacity:.85">${x[2]}</span></span><span class="rng">Level ${x[0]}</span><span class="more" id="lv${i}"><span>${x[3]}${x===b?`<br><em>Why: ${c.notes.map(esc).join("; ")}.</em>`:""}</span></span></button></li>`).join("");
+  $("#fall").textContent=fall;
+  $("#fallWhy").textContent=`About ${Math.round(fall/10)} in 10 women with similar answers may have a fall in the next 12 months.`+(f.falls>0?" Your fall in the past year is the strongest single factor.":"");
+  $("#osteo").textContent=hasOst?"—":osteo;
+  $("#osteoWhy").textContent=hasOst?"You told us a doctor has diagnosed osteoporosis, so this estimate does not apply. Ask your doctor about treatment and fracture prevention.":`About ${Math.round(osteo/10)} in 10 women with similar answers may be diagnosed with osteoporosis within 10 years.`;
+  const adlTxt=f.adl.filter(x=>x>=1).length;
+  const fl=[`Age ${age}`+(age>NHANES_TOP?` (the falls and osteoporosis models use ${NHANES_TOP}, the oldest age NHANES reports${age>NHATS_TOP?`; the frailty model uses ${NHATS_TOP}`:""})`:""),bmi?`BMI ${bmi.toFixed(1)}`:"BMI not given",S.skip?"Chair test: skipped":`Chair test: ${S.time.toFixed(1)} s (SPPB ${sc}/4)`,
+    `Self-rated health: ${SRH.find(x=>x[1]===a.srh)[0]}`,`PHQ-2 mood score: ${f.phq} of 6`,`Daily activities with difficulty: ${adlTxt} of 4`,
+    `Walking a quarter mile: ${a.equip===1?"needs special equipment":[...DIFF,["Do not do",4]].find(x=>x[1]===f.walk)[0].toLowerCase()}`,
+    `Falls in the past 12 months: ${["none","1–2","3–4","5–9","10 or more"][f.falls]}`,`Overnight hospital stay: ${a.hosp===1?"yes":"no"}`,
+    `Chronic conditions (of 15 listed, not counting osteoporosis): ${f.ncond}`,...(f.hipfx50?["Hip fracture after age 50"]:[]),...(f.wloss?["Unintentional weight loss of 10 lb or more"]:[]),
+    `Frailty scale level ${c.lvl}: ${c.notes.join("; ")}`];
+  $("#factors").innerHTML=fl.map(t=>`<li>${esc(t)}</li>`).join("");
+  const {typed}=typedConditions();
+  const chips=f.conds.concat(hasOst?["Osteoporosis"]:[]).map(t=>`<span>${esc(t)}</span>`).concat(typed.map(t=>`<span class="un" title="Listed by you; not yet part of the calculation">${esc(t)}</span>`));
+  $("#comorb").innerHTML=chips.length?`<div class="chips">${chips.join("")}</div>${typed.length?'<p class="note" style="margin:8px 0 0">Outlined conditions are ones you typed. They are shown here but not yet part of the calculation.</p>':""}`:'<p class="note" style="margin:0">None listed.</p>';
+  $("#needle").style.left="0%";$("#fallBar").style.width=$("#osteoBar").style.width="0%";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{$("#needle").style.left=p+"%";$("#fallBar").style.width=fall+"%";$("#osteoBar").style.width=(hasOst?0:osteo)+"%"}));
+}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const orList=o=>Object.entries(o).filter(([k])=>k!=="b0").map(([k,v])=>Array.isArray(v)?`${k}: ${v.map(x=>Math.exp(x).toFixed(2)).join(" / ")}`:`${k} ${Math.exp(v).toFixed(2)}`).join(" · ");
+$("#calcBody").innerHTML=`<p class="note">Each result is 1 / (1 + e<sup>−z</sup>), shown between 1% and 99%. z adds the intercept and the log odds ratio for each answer. Numbers in brackets are odds ratios.</p>
+<ul class="note">
+<li><strong>Frailty within 10 years</strong> (NHATS synthetic, 4,925 women 65+, frailty = 3 or more of 5 Fried criteria at 10 years). Intercept ${FRAIL.b0}. Age per 10 years from 75, capped at 90 (${Math.exp(FRAIL.age10).toFixed(2)}), BMI under 18.5 (${Math.exp(FRAIL.under).toFixed(2)}), BMI 30 or more (${Math.exp(FRAIL.obese).toFixed(2)}), PHQ-2 per point (${Math.exp(FRAIL.phq2).toFixed(2)}), SPPB chair score 0 / 1 / 2 / 3 vs 4 (${FRAIL.chair.slice(0,4).map(x=>Math.exp(x).toFixed(2)).join(" / ")}), self-rated health Very good / Good / Fair / Poor vs Excellent (${FRAIL.srh.slice(2).map(x=>Math.exp(x).toFixed(2)).join(" / ")}). Smoking was tested and left out: it is not in the survey plan and adds almost nothing (AUC 0.771 vs 0.769).</li>
+<li><strong>Fall in the next year</strong> (HERizon synthetic, 3,000 women 65+, outcome = any fall in the past 12 months). Intercept ${FALL.b0}. ${orList(FALL)}. Age is capped at 80, the oldest age NHANES reports. Your own fall history then adjusts the result with the published odds ratio for a past fall (${PAST_FALL_OR}), keeping the average the same.</li>
+<li><strong>Osteoporosis within 10 years</strong> (HERizon synthetic, outcome = osteoporosis diagnosed by a doctor). Intercept ${OST.b0}. ${orList(OST)} (bmi_c is per 5 BMI units from 28). The model gives the chance of a diagnosis at your age + 10, capped at 80. Not shown if you already have the diagnosis.</li>
+<li><strong>Frailty scale level</strong>: the HERizon Frailty Scoring rules (draft, not validated), applied from level 7 downward. Chair stand cut points follow the SPPB (11.19 / 13.69 / 16.69 s).</li>
+<li>Only answers you give are counted. Optional questions and typed conditions do not change the numbers.</li>
+</ul>`;
+$("#evidBody").innerHTML=`<p class="note">Both data files are synthetic (simulated). They test the pipeline, not the real effect sizes.</p><ol>
+<li><strong>NHATS synthetic file</strong> (women 65+, n = 4,925): age, height, weight, PHQ-2, SPPB chair score, smoking, self-rated health, and frailty 10 years later. Used for the frailty model.</li>
+<li><strong>HERizon synthetic file</strong> (women 65+, n = 3,000): the NHANES variables in the collection plan. Used for the falls and osteoporosis models.</li>
+<li><strong>Past falls</strong>: pooled OR 3.22 (1.98–5.23). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9853191/" target="_blank" rel="noopener">Li et al., Front Med 2023</a></li>
+<li><strong>Frailty scale</strong>: Rockwood et al., A global clinical measure of fitness and frailty in elderly people, CMAJ 2005;173:489–95. <a href="https://www.dal.ca/sites/gmr/our-tools/clinical-frailty-scale.html" target="_blank" rel="noopener">Dalhousie University</a></li>
+<li><strong>Chair stand scoring</strong>: Guralnik et al., J Gerontol 1994 (SPPB). <strong>PHQ-2</strong>: Kroenke et al., Med Care 2003.</li></ol>`;
+
+const setOpen=(btn,on)=>{btn.classList.toggle("open",on);btn.setAttribute("aria-expanded",on)};
+$("#ladder").addEventListener("mouseover",e=>{const b=e.target.closest(".lvl");if(b)setOpen(b,true)});
+$("#ladder").addEventListener("mouseout",e=>{const b=e.target.closest(".lvl");if(b&&!b.contains(e.relatedTarget)&&!b.classList.contains("on")&&!b.dataset.pinned)setOpen(b,false)});
+$("#ladder").addEventListener("click",e=>{const b=e.target.closest(".lvl");if(!b)return;const on=!b.dataset.pinned;if(on)b.dataset.pinned="1";else delete b.dataset.pinned;setOpen(b,on||b.classList.contains("on"))});
+// tabs
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function pick(t){for(const x of tabs){const on=x===t;x.setAttribute("aria-selected",on);x.tabIndex=on?0:-1;$("#"+x.getAttribute("aria-controls")).hidden=!on}}
+tabs.forEach((t,i)=>{t.addEventListener("click",()=>pick(t));t.addEventListener("keydown",e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){const n=tabs[(i+k+tabs.length)%tabs.length];pick(n);n.focus()}})});
+
+// ---------- chair test ----------
+const T={mode:null,stream:null,lm:null,raf:0,t0:0,running:false,reps:0,up:false,ang:[],last:-1,simT:0};
+const vid=$("#vid"),cv=$("#cv"),ctx=cv.getContext("2d");
+const msg=t=>$("#msg").textContent=t, stat=t=>$("#stat").textContent=t;
+function drawReps(){$("#reps").innerHTML=[1,2,3,4,5].map(n=>`<i class="${n<=T.reps?"on":""}">${n}</i>`).join("")}
+
+$("#useCam").onclick=async()=>{
+  $("#camMsg").textContent="Asking for camera…";
+  try{T.stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720,facingMode:"user"},audio:false});vid.srcObject=T.stream;T.mode="cam";S.skip=false;show("test")}
+  catch(e){$("#camMsg").textContent="The camera could not be opened here. Try a recorded video, practise without a camera, or open this page in its own browser tab."}
+};
+$("#vidFile").onchange=e=>{const f=e.target.files[0];if(!f)return;vid.srcObject=null;vid.src=URL.createObjectURL(f);vid.loop=false;T.mode="file";S.skip=false;show("test")};
+$("#useSim").onclick=()=>{T.mode="sim";S.skip=false;show("test")};
+$("#skipTest").onclick=()=>{S.skip=true;S.time=null;show("survey")};
+
+async function loadPose(){
+  if(T.lm)return T.lm;
+  stat("Pose tracking: loading model…");
+  const base=new URL("./mp/",location.href).href;
+  const {FilesetResolver,PoseLandmarker}=await import(base+"vision_bundle.mjs");
+  const fs=await FilesetResolver.forVisionTasks(base);
+  // model stored as base64 text so it can be served with the page
+  const b64=await (await fetch(base+"pose_model.b64.txt")).text();
+  const buf=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));
+  const mk=d=>PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:"VIDEO",numPoses:1});
+  try{T.lm=await mk("GPU")}catch(e){console.warn("GPU delegate failed, using CPU",e);T.lm=await mk("CPU")}
+  return T.lm;
+}
+function resetRun(){T.running=false;T.reps=0;T.up=false;T.ang=[];$("#clock").textContent="0.0";drawReps();$("#startBtn").hidden=false;$("#startBtn").textContent="Start"}
+async function enterTest(){
+  resetRun();const sim=T.mode==="sim";
+  $("#demo").hidden=!sim;vid.hidden=cv.hidden=sim;$("#tapBtn").hidden=T.mode!=="manual";
+  msg(T.mode==="file"?"Press Start to play the video":"Sit with arms crossed, then press Start");
+  if(sim){stat("Practice mode: a demo figure shows how the test runs and is timed");pose(0);return}
+  if(T.mode==="cam")vid.play().catch(()=>{});
+  try{await loadPose();stat("Pose tracking: ready. Keep your whole body in view.");loop()}
+  catch(e){T.mode="manual";$("#tapBtn").hidden=false;stat("Pose tracking could not load here, so counting is manual: tap “Count a stand” each time.");console.warn(e)}
+}
+function stopTest(){cancelAnimationFrame(T.raf);T.running=false;if(T.stream){T.stream.getTracks().forEach(t=>t.stop());T.stream=null}vid.pause()}
+
+$("#startBtn").onclick=()=>{
+  if(T.mode==="file"){vid.currentTime=0;vid.play()}
+  let n=3;$("#startBtn").hidden=true;msg(n);
+  const iv=setInterval(()=>{n--;if(n>0)msg(n);else{clearInterval(iv);msg("Go! Stand up fully");T.running=true;T.t0=performance.now();T.simT=0;tick()}},800);
+};
+$("#tapBtn").onclick=()=>{if(T.running)rep()};
+$("#redo").onclick=()=>enterTest();
+$("#quit").onclick=()=>show("camera");
+function tick(){if(!T.running)return;const s=(performance.now()-T.t0)/1000;$("#clock").textContent=s.toFixed(1);if(T.mode==="sim")simStep(s);requestAnimationFrame(tick)}
+function rep(){
+  T.reps++;drawReps();msg(T.reps<5?`${T.reps} — sit down, then stand again`:"Done!");
+  if(T.reps>=5){T.running=false;S.time=+((performance.now()-T.t0)/1000).toFixed(1);$("#clock").textContent=S.time.toFixed(1);
+    stat(`Your time: ${S.time.toFixed(1)} seconds`);setTimeout(()=>show("survey"),1800)}
+}
+// knee angle (hip–knee–ankle). Standing ≈ 170°, seated ≈ 90°.
+function angle(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];return Math.acos((v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)+1e-6))*180/Math.PI}
+const BONES=[[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]];
+function loop(){
+  T.raf=requestAnimationFrame(loop);
+  if(!T.lm||vid.readyState<2||vid.currentTime===T.last)return;T.last=vid.currentTime;
+  cv.width=vid.videoWidth;cv.height=vid.videoHeight;
+  const r=T.lm.detectForVideo(vid,performance.now());const p=r.landmarks&&r.landmarks[0];
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(!p){stat("Pose tracking: no person found. Step back so your whole body is in view.");return}
+  ctx.lineWidth=8;ctx.strokeStyle="#f2a541";ctx.lineCap="round";
+  for(const[a,b]of BONES){ctx.beginPath();ctx.moveTo(p[a].x*cv.width,p[a].y*cv.height);ctx.lineTo(p[b].x*cv.width,p[b].y*cv.height);ctx.stroke()}
+  const side=(p[23].visibility+p[25].visibility+p[27].visibility)>=(p[24].visibility+p[26].visibility+p[28].visibility)?[23,25,27]:[24,26,28];
+  const a=angle(p[side[0]],p[side[1]],p[side[2]]);T.ang.push(a);if(T.ang.length>5)T.ang.shift();
+  const k=T.ang.reduce((x,y)=>x+y,0)/T.ang.length;
+  stat(`Pose tracking: knee angle ${Math.round(k)}° (${T.up?"standing":"seated"})`);
+  if(!T.running)return;
+  if(!T.up&&k>155){T.up=true;rep()}else if(T.up&&k<115){T.up=false;if(T.reps<5)msg("Stand up again")}
+}
+// practice-mode figure: one stand every ~2.3 s
+function pose(u){const hy=170-60*u,hx=70+10*u,ky=200-20*u,kx=120-35*u;
+  $("#legs").setAttribute("d",`M${hx} ${hy} L${kx} ${ky} L${kx-5+20*u} 280`);$("#torso").setAttribute("d",`M${hx} ${hy} L${hx+30*(1-u)} ${hy-85}`);
+  $("#head").setAttribute("cx",hx+33*(1-u));$("#head").setAttribute("cy",hy-105)}
+function simStep(s){const c=(s%2.3)/2.3,u=c<.5?c*2:2-c*2;pose(u);if(!T.up&&u>.95){T.up=true;rep()}else if(T.up&&u<.3)T.up=false}
+
+show(location.hash.slice(1)||"landing");
+}
+</script>
+</body>
+</html>
