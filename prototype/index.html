@@ -104,7 +104,7 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
 .meter{height:14px;border-radius:7px;background:var(--soft);margin:14px 0 10px;overflow:hidden}
 .meter i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#e7b3c3,#7a1f3d);transition:width 1s ease}
 .factors{margin:0;padding-left:1.2em}.factors li{margin:4px 0}
-.chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{background:var(--soft);border-radius:999px;padding:6px 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{background:var(--soft);border-radius:999px;padding:6px 14px}.chips span.un{background:none;border:1px dashed var(--mute)}
 .calcd{margin-top:12px}.calcd summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 @media(max-width:700px){.metrics{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.hero,.res,.calc{grid-template-columns:minmax(0,1fr)}.rail b{display:none}.rail li{flex-basis:44px;text-align:center}.rail .lbl{display:none}.rail .num{display:inline}}
@@ -210,7 +210,8 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
   <div id="qs"></div>
   <div class="grp"><h3><label for="other">Other long-term conditions</label></h3>
     <p class="note" style="margin:0 0 8px">Any other chronic conditions not listed above, such as kidney disease, thyroid problems or osteoarthritis. Separate them with commas. Optional.</p>
-    <textarea id="other" rows="3" placeholder="e.g. chronic kidney disease, hypothyroidism"></textarea></div>
+    <textarea id="other" rows="3" placeholder="e.g. chronic kidney disease, rheumatoid arthritis"></textarea>
+    <p class="note" id="recog" aria-live="polite" style="margin:8px 0 0"></p></div>
   <div class="bar2"><span id="qcount" class="note"></span>
     <div class="row" style="margin:0"><button class="btn ghost" data-go="camera">Redo chair test</button><button class="btn" id="seeRes" disabled>See my result</button></div></div>
 </section>
@@ -259,20 +260,22 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
     <div class="card">
       <h3 style="margin:0 0 8px">Factors behind these numbers</h3>
       <ul class="factors" id="factors"></ul>
-      <h3 style="margin:18px 0 8px">Other long-term conditions you listed</h3>
+      <h3 style="margin:18px 0 8px">Your long-term conditions</h3>
       <div id="comorb"></div>
     </div>
-    <p class="note"><span class="tag">Placeholder models</span> Fall and osteoporosis estimates use sample formulas until they are fitted to study data.</p>
+    <p class="note"><span class="tag">Placeholder models</span> Condition weights come from published studies, but the overall formulas are not yet fitted to study data.</p>
+    <details class="refs" id="evid"><summary>Evidence behind the condition weights</summary><div id="evidBody"></div></details>
   </div>
 
   <div class="card" style="margin-top:22px">
     <p style="margin:0"><strong>This is not a diagnosis.</strong> Share these results with your doctor or nurse, who can talk through what they mean for you.</p>
     <details class="calcd"><summary>How these are calculated (sample formulas)</summary>
-      <p class="note">Each result is 1 / (1 + e<sup>−z</sup>). FI is the frailty index (0 to 1) from the health questions; T is chair time in seconds; C is the number of other conditions listed.</p>
+      <p class="note">Each result is 1 / (1 + e<sup>−z</sup>). FI is the frailty index (0 to 1) from the health questions; T is chair time in seconds.</p>
       <ul class="note">
-        <li>Frailty: z = −5.5 + 0.2 × T + 10 × FI. If the chair test is skipped, z = −3.4 + 10 × FI.</li>
-        <li>Fall in 1 year: z = −1.9 + 0.04 × (age − 65) + 0.08 × (T − 11) + 4 × FI + 0.15 × C. If skipped, the chair term is +1.0.</li>
-        <li>Osteoporosis in 10 years: z = −2.2 + 0.07 × (age − 60) − 0.08 × (BMI − 25) + 2 × FI + 0.1 × C, minus 1.2 for men. BMI is taken as 25 if height or weight is missing.</li>
+        <li>Frailty: z = −5.5 + 0.2 × T + 10 × FI + conditions. If the chair test is skipped, z = −3.4 + 10 × FI + conditions.</li>
+        <li>Fall in 1 year: z = −1.9 + 0.04 × (age − 65) + 0.08 × (T − 11) + 4 × FI + conditions. If skipped, the chair term is +1.0.</li>
+        <li>Osteoporosis in 10 years: z = −2.9 + ln(1.16) × (age − 60) + ln(0.80) × (BMI − 25) + 2 × FI + conditions, minus 1.2 for men. Age and BMI weights from Qin 2026. BMI is taken as 25 if missing.</li>
+        <li>"Conditions" adds the natural log of each published odds, hazard or relative risk ratio that applies (see "Evidence behind the condition weights"). Conditions already among the 30 questions do not get a separate frailty weight, because the frailty index already counts them.</li>
       </ul>
     </details>
   </div>
@@ -359,16 +362,78 @@ syncSurvey();
 $("#seeRes").onclick=()=>show("results");
 
 // ---------- results ----------
+// ---------- chronic conditions: literature-based placeholder weights ----------
+// Weights are natural logs of published odds/hazard/relative risk ratios. See EVIDENCE below.
+const L=Math.log;
+// id, label, keyword pattern, survey item (if it is one of the 30 questions), weights {fr, fall, ost}, groups
+const CONDS=[
+ ["htn","High blood pressure",/hypertension|high blood pressure|\bhbp\b/i,"bp",{},["cm","htn"]],
+ ["dm","Diabetes",/diabet|\bt[12]dm?\b/i,"dm",{fall:L(1.32),ost:L(2.24)},["cm","dm"]],
+ ["heart","Heart disease",/heart(?!burn)|angina|coronary|myocard|cardiac|atrial fib|\bafib\b|\bchd\b|\bcad\b/i,"heart",{fall:L(1.17)},["cm","heart"]],
+ ["stroke","Stroke",/stroke|\btia\b|cerebrovascular/i,"stroke",{fall:L(1.61)},["cm","stroke"]],
+ ["lipid","High cholesterol",/cholesterol|lipid/i,null,{},["cm"]],
+ ["copd","Chronic lung disease (COPD)",/copd|emphysema|chronic bronchitis|lung disease/i,"lung",{ost:L(2.0)},["resp"]],
+ ["asthma","Asthma",/asthma/i,null,{fall:L(1.22)},["resp"]],
+ ["arth","Arthritis",/(?<!rheumatoid )(osteo)?arthritis/i,"arth",{fall:L(1.61)},["va"]],
+ ["ra","Rheumatoid arthritis",/rheumatoid/i,null,{fall:L(1.61),ost:L(1.99)},["va"]],
+ ["ckd","Kidney disease",/kidney|renal|\bckd\b/i,null,{fall:L(1.27)},["va","kidney"]],
+ ["liver","Liver disease",/liver|cirrho|hepatit/i,null,{},["va"]],
+ ["gi","Digestive disease",/crohn|colitis|\bibd\b|\bibs\b|bowel|reflux|\bgerd\b|ulcer|c[oe]?eliac/i,null,{},["va"]],
+ ["ca","Cancer",/cancer|tumou?r|lymphoma|leukemia|leukaemia|melanoma/i,"ca",{fall:L(1.13)},[]],
+ ["dep","Depression",/depress/i,"dep",{fall:L(2.26)},["ms"]],
+ ["psych","Other mental health condition",/anxiety|bipolar|schizo|ptsd|psychiatric/i,null,{},["ms"]],
+ ["vision","Vision loss",/glaucoma|macular|cataract|blind|vision|sight/i,null,{},["ms"]],
+ ["hearing","Hearing loss",/hearing|deaf/i,null,{},["ms"]],
+ ["ms","Multiple sclerosis",/multiple sclerosis|\bms\b/i,null,{fr:L(15.3)},[]],
+ ["cfs","Chronic fatigue syndrome",/chronic fatigue|myalgic|\bcfs\b|\bme\/cfs\b/i,null,{fr:L(12.9)},[]],
+ ["ctd","Connective tissue disease",/lupus|\bsle\b|scleroderma|sj[oö]gren|connective tissue/i,null,{fr:L(5.4)},[]],
+ ["obese","Obesity",/obes/i,null,{},["obese"]]];
+// Frailty: multimorbidity configurations (Ogaz-González 2026, pre-frail to frail HR). Largest match is used.
+const FR_COMBOS=[["Heart and vascular (heart disease + high blood pressure)",["heart","htn"],L(2.27)],
+ ["Major CVD and vascular (stroke + high blood pressure)",["stroke","htn"],L(2.02)],
+ ["Metabolic (diabetes or obesity + high blood pressure)",[["dm","obese"],"htn"],L(1.80)],
+ ["Vascular (high blood pressure + lung disease)",["htn","resp"],L(1.49)]];
+const FR_MULTI=L(2.27); // any 2+ conditions (Vetrano 2019 meta-analysis), used when no configuration matches
+// Falls: multimorbidity patterns (Yan 2022, top vs bottom tertile OR). Applies when 2+ conditions share a pattern; largest used.
+const FALL_PATTERNS={ms:["Mental-sensory",L(1.84)],va:["Visceral-arthritic",L(1.76)],resp:["Respiratory",L(1.48)],cm:["Cardio-metabolic",L(1.21)]};
+const FALL_OTHER=L(1.37); // each listed condition with no specific estimate (Yan 2022, one condition vs none)
+function matchConditions(){
+  const typed=$("#other").value.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean);
+  const hit=new Map(), unmatched=[];
+  for(const c of CONDS) if(c[3]&&S.ans[c[3]]===1) hit.set(c[0],{c,src:"health questions"});
+  for(const t of typed){const m=CONDS.filter(c=>c[2].test(t)&&!(c[0]==="arth"&&/rheumatoid/i.test(t)));
+    if(!m.length){unmatched.push(t);continue}
+    for(const c of m) if(!hit.has(c[0])) hit.set(c[0],{c,src:"you typed “"+t+"”"});}
+  return {typed,hit,unmatched};
+}
+function conditionTerms(){
+  const {typed,hit,unmatched}=matchConditions(), ids=new Set(hit.keys()), tags=new Set([...hit.values()].flatMap(h=>h.c[5]));
+  const has=k=>Array.isArray(k)?k.some(has):(ids.has(k)||tags.has(k));
+  const n=hit.size+unmatched.length, notes=[];
+  // frailty: condition-specific ORs only for conditions not already among the 30 questions
+  let fr=0;for(const {c} of hit.values()) if(c[4].fr&&!c[3]){fr+=c[4].fr;notes.push(`Frailty: ${c[1]} (OR ${Math.exp(c[4].fr).toFixed(1)})`)}
+  const combo=FR_COMBOS.filter(k=>k[1].every(has)).sort((a,b)=>b[2]-a[2])[0];
+  if(combo){fr+=combo[2];notes.push(`Frailty: ${combo[0]} combination (HR ${Math.exp(combo[2]).toFixed(2)})`)}
+  else if(n>=2){fr+=FR_MULTI;notes.push(`Frailty: 2 or more long-term conditions (OR 2.27)`)}
+  // falls: condition-specific ORs, plus the strongest shared pattern, plus a generic weight for unmatched conditions
+  let fa=0;for(const {c} of hit.values()) if(c[4].fall){fa+=c[4].fall;notes.push(`Falls: ${c[1]} (OR ${Math.exp(c[4].fall).toFixed(2)})`)}
+  const pats=Object.entries(FALL_PATTERNS).filter(([k])=>[...hit.values()].filter(h=>h.c[5].includes(k)).length>=2).sort((a,b)=>b[1][1]-a[1][1]);
+  if(pats.length){fa+=pats[0][1][1];notes.push(`Falls: ${pats[0][1][0]} pattern, 2+ conditions (OR ${Math.exp(pats[0][1][1]).toFixed(2)})`)}
+  if(unmatched.length){fa+=FALL_OTHER*unmatched.length;notes.push(`Falls: ${unmatched.length} other condition${unmatched.length>1?"s":""} (OR 1.37 each)`)}
+  // osteoporosis: condition-specific ORs/RRs; no published combination effects found
+  let os=0;for(const {c} of hit.values()) if(c[4].ost){os+=c[4].ost;notes.push(`Osteoporosis: ${c[1]} (OR ${Math.exp(c[4].ost).toFixed(2)})`)}
+  return {typed,hit,unmatched,n,fr,fa,os,notes};
+}
 const sig=z=>Math.round(100/(1+Math.exp(-z)));
 const esc=t=>t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 function renderResults(){
   const d=deficits().filter(x=>x!==undefined), fi=d.reduce((a,b)=>a+b,0)/d.length;
   const age=num("#age")??65, h=num("#ht"), w=num("#wt"), bmi=h&&w?w/((h/100)**2):null;
-  const conds=$("#other").value.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean), C=conds.length;
-  // Placeholder models (see "How these are calculated").
-  const p=sig(S.skip?-3.4+10*fi:-5.5+0.2*S.time+10*fi);
-  const fall=sig(-1.9+0.04*(age-65)+(S.skip?1:0.08*(S.time-11))+4*fi+0.15*C);
-  const osteo=sig(-2.2+0.07*(age-60)-0.08*((bmi??25)-25)+2*fi+0.1*C-(S.sex==="male"?1.2:0));
+  const K=conditionTerms();
+  // Placeholder models (see "How these are calculated"); condition terms come from published estimates.
+  const p=sig((S.skip?-3.4+10*fi:-5.5+0.2*S.time+10*fi)+K.fr);
+  const fall=sig(-1.9+0.04*(age-65)+(S.skip?1:0.08*(S.time-11))+4*fi+K.fa);
+  const osteo=sig(-2.9+L(1.16)*(age-60)+L(0.80)*((bmi??25)-25)+2*fi+K.os-(S.sex==="male"?1.2:0));
   const b=CFS.find(c=>p>=c[0]&&p<(c[1]===100?101:c[1]));
   $("#pct").textContent=p;$("#band").textContent=b[2];
   let pc="";
@@ -378,12 +443,30 @@ function renderResults(){
   $("#fall").textContent=fall;$("#osteo").textContent=osteo;
   $("#fallWhy").textContent=`About ${Math.round(fall/10)} in 10 people with similar answers may have a fall in the next 12 months.`;
   $("#osteoWhy").textContent=`About ${Math.round(osteo/10)} in 10 people with similar answers may develop osteoporosis within 10 years.`;
-  const f=[`Age ${age}, ${S.sex}`,S.skip?"Chair test: skipped (unable to stand or sit unaided)":`Chair test: ${S.time.toFixed(1)} seconds`,`Frailty index: ${fi.toFixed(2)}`,bmi?`BMI: ${bmi.toFixed(1)}`:"BMI: not given (height or weight missing)",`Other long-term conditions: ${C}`];
+  const f=[`Age ${age}, ${S.sex}`,S.skip?"Chair test: skipped (unable to stand or sit unaided)":`Chair test: ${S.time.toFixed(1)} seconds`,`Frailty index: ${fi.toFixed(2)}`,bmi?`BMI: ${bmi.toFixed(1)}`:"BMI: not given (height or weight missing)",`Long-term conditions counted: ${K.n}`,...K.notes];
   $("#factors").innerHTML=f.map(t=>`<li>${esc(t)}</li>`).join("");
-  $("#comorb").innerHTML=C?`<div class="chips">${conds.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:'<p class="note" style="margin:0">None listed.</p>';
+  const chips=[...K.hit.values()].map(h=>`<span title="From ${esc(h.src)}">${esc(h.c[1])}</span>`).concat(K.unmatched.map(t=>`<span class="un" title="No specific published estimate; a general weight is used">${esc(t)}</span>`));
+  $("#comorb").innerHTML=chips.length?`<div class="chips">${chips.join("")}</div>${K.unmatched.length?'<p class="note" style="margin:8px 0 0">Outlined conditions were not matched to a specific study, so a general weight is used.</p>':""}`:'<p class="note" style="margin:0">None listed.</p>';
   $("#needle").style.left="0%";$("#fallBar").style.width=$("#osteoBar").style.width="0%";
   requestAnimationFrame(()=>requestAnimationFrame(()=>{$("#needle").style.left=p+"%";$("#fallBar").style.width=fall+"%";$("#osteoBar").style.width=osteo+"%"}));
 }
+// evidence table shown on the results page
+const EVID=[
+ ["Frailty","Number of long-term conditions","1: OR 2.27 · 2: 5.12 · 3: 10.4 · 4+: 27.1 (frail vs not frail)","Hanlon et al., Lancet Public Health 2018;3:e323–32 (UK Biobank, 493,737 adults)","https://pmc.ncbi.nlm.nih.gov/articles/PMC6028743/"],
+ ["Frailty","Specific conditions","Multiple sclerosis OR 15.3 · chronic fatigue syndrome 12.9 · COPD 5.6 · connective tissue disease 5.4 · diabetes 5.0","Hanlon et al. 2018 (as above)","https://pmc.ncbi.nlm.nih.gov/articles/PMC6028743/"],
+ ["Frailty","Any multimorbidity (2+ conditions)","Pooled OR 2.27 (1.97–2.62); 72% of frail people are multimorbid, 16% of multimorbid people are frail","Vetrano et al., J Gerontol A 2019 (systematic review and meta-analysis)","https://pubmed.ncbi.nlm.nih.gov/29726918/"],
+ ["Frailty","Combinations (pre-frail → frail)","Heart and vascular HR 2.27 · major CVD and vascular 2.02 · metabolic 1.80 · vascular 1.49","Ogaz-González et al., BMC Med 2026;24:72","https://pmc.ncbi.nlm.nih.gov/articles/PMC12874834/"],
+ ["Falls","Specific conditions (mutually adjusted, age 65+)","Depression OR 2.26 · stroke 1.61 · arthritis 1.61 · diabetes 1.32 · kidney disease 1.27 · asthma 1.22 · angina 1.17 · cancer 1.13","Paliwal et al., Biomed Res Int 2017:5146378 (BRFSS)","https://pmc.ncbi.nlm.nih.gov/articles/PMC5387801/"],
+ ["Falls","Number of conditions and combinations","1 condition OR 1.37 · 2: 1.80 · 3+: 2.75. Patterns (top vs bottom tertile): mental-sensory 1.84 · visceral-arthritic 1.76 · respiratory 1.48 · cardio-metabolic 1.21","Yan et al., BMC Public Health 2022 (CHARLS)","https://pmc.ncbi.nlm.nih.gov/articles/PMC9508710/"],
+ ["Osteoporosis","Postmenopausal risk factors","Diabetes OR 2.24 · age OR 1.16 per year · BMI OR 0.80 per unit · hypertension 1.25 (not significant)","Qin et al., Front Endocrinol 2026;17:1950298 (meta-analysis)","https://pmc.ncbi.nlm.nih.gov/articles/PMC13658067/"],
+ ["Osteoporosis","Rheumatoid arthritis","Fracture RR 1.99 in women (overall 2.25; hip 2.41; vertebral 2.93). Used here as a stand-in for osteoporosis risk","Xue et al., Medicine 2017;96:e6983 (meta-analysis)","https://pmc.ncbi.nlm.nih.gov/articles/PMC6393106/"],
+ ["Osteoporosis","COPD","Osteoporosis 2–5 times more common than in age-matched controls; pooled prevalence 38%. Lower bound (2.0) used","Li et al., Clin Respir J 2022;16:487–96 (review)","https://pmc.ncbi.nlm.nih.gov/articles/PMC9329018/"],
+ ["Osteoporosis","Combinations","No published combination effects found. 2+ comorbidities were not linked to lower bone density in one cohort (OR 5.10, CI 0.16–161)","Leal-Vega et al., Arch Osteoporos 2025","https://pmc.ncbi.nlm.nih.gov/articles/PMC12417292/"]];
+$("#evidBody").innerHTML=`<p class="note">Published effect sizes used as condition weights. Ratios from different study designs are mixed, so treat the results as rough until the model is fitted to your data.</p><ol>${EVID.map(r=>`<li><strong>${r[0]}: ${r[1]}</strong><br>${r[2]}<br><a href="${r[4]}" target="_blank" rel="noopener">${r[3]}</a></li>`).join("")}</ol>`;
+// live feedback under the conditions box
+function showRecog(){const {typed,hit,unmatched}=matchConditions();const typedHits=[...hit.values()].filter(h=>h.src!=="health questions").map(h=>h.c[1]);
+  $("#recog").textContent=typed.length?(typedHits.length?`Recognised: ${typedHits.join(", ")}.`:"")+(unmatched.length?` Not matched to a specific study: ${unmatched.join(", ")}.`:""):""}
+$("#other").addEventListener("input",showRecog);
 // level buttons: expand on hover, focus or tap
 const setOpen=(btn,on)=>{btn.classList.toggle("open",on);btn.setAttribute("aria-expanded",on)};
 $("#ladder").addEventListener("mouseover",e=>{const b=e.target.closest(".lvl");if(b)setOpen(b,true)});
