@@ -84,7 +84,13 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 <section class="panel" aria-label="Inputs">
   <p id="who" style="margin:0"></p>
   <button type="button" class="ghost" id="back" style="margin-top:8px">← Edit health answers</button>
-  <label for="ft">5 chair stands, total seconds</label>
+  <div class="camcard">
+    <h2>Measure the chair stand with your camera</h2>
+    <p class="hint">Put the camera 2–3 m away, side-on, at hip height so your whole body is in view. Sit with arms folded. The video stays on this device.</p>
+    <div class="row" style="margin-top:10px"><button type="button" class="go" id="camOpen">Start camera test</button><label class="ghost" style="display:inline-flex;align-items:center;margin:0;font-weight:400">Use a recorded video<input type="file" id="camFile" accept="video/*" hidden></label></div>
+    <p class="hint" id="camNote" role="status"></p>
+  </div>
+  <label for="ft">5 chair stands, total seconds (filled in by the camera, or enter it yourself)</label>
   <div class="row"><input id="ftr" type="range" min="4" max="35" step="0.1" value="11" aria-label="Chair stand seconds slider"><input id="ft" type="number" step="0.1" value="11.0"></div>
   <p class="hint">Arms folded; stop when fully standing after the 5th stand.</p>
   <label class="chk"><input id="unable" type="checkbox"> Could not complete 5 stands</label>
@@ -142,6 +148,31 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <div class="flag" id="flag"></div>
 </section>
 </main>
+
+<style>
+.camcard{background:var(--berry2);border-radius:12px;padding:14px 16px;margin-top:16px}
+.camcard h2{font-size:18px;margin:0 0 4px}
+#cam{position:fixed;inset:0;background:#000;color:#fff;z-index:50}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam.mirror video,#cam.mirror canvas{transform:scaleX(-1)}
+#cam .hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px max(3vw,14px);background:linear-gradient(#000c,#0000)}
+#cam .time{font-size:clamp(64px,13vw,150px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000}
+#cam .time small{font-size:.35em;opacity:.8}
+#cam .reps{display:flex;gap:10px}
+#cam .reps i{width:clamp(34px,6vw,58px);height:clamp(34px,6vw,58px);border-radius:50%;border:4px solid #fff;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:clamp(18px,3vw,26px)}
+#cam .reps i.on{background:var(--sun);border-color:var(--sun);color:#2a1a10}
+#cam .msg{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font-size:clamp(28px,5vw,48px);font-weight:800;text-align:center;text-shadow:0 2px 14px #000;width:min(90vw,800px)}
+#cam .cbar{position:absolute;left:0;right:0;bottom:0;padding:16px max(3vw,14px) 22px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;background:linear-gradient(#0000,#000d)}
+#cam .cbar button{font:inherit;font-weight:700;font-size:20px;min-height:56px;padding:10px 26px;border-radius:12px;border:2px solid #fff;background:#fff;color:#22161b;cursor:pointer}
+#cam .cbar button.g{background:#0008;color:#fff}
+#cam .stat{flex-basis:100%;text-align:center;font-size:15px;opacity:.9}
+</style>
+<div id="cam" hidden role="dialog" aria-modal="true" aria-label="Camera chair stand test">
+  <video id="camVid" playsinline muted></video><canvas id="camCv"></canvas>
+  <div class="hud"><div class="time"><span id="camClock">0.0</span><small> s</small></div><div class="reps" id="camReps" aria-label="Stands completed"></div></div>
+  <div class="msg" id="camMsg" role="status"></div>
+  <div class="cbar"><button type="button" id="camStart">Start</button><button type="button" class="g" id="camTap" hidden>Count a stand</button><button type="button" class="g" id="camRedo">Restart</button><button type="button" class="g" id="camClose">Close</button><div class="stat" id="camStat"></div></div>
+</div>
 
 <style>
 footer{padding:0 max(5vw,16px) 36px;max-width:1240px;margin:0 auto;color:var(--mute);font-size:14px}
@@ -500,6 +531,82 @@ footer p{margin:.4rem 0;max-width:90ch}
     $("flag").textContent = flags.length ? "Note: the source paper prints the same 70–74 chair stand row for women and men; treat this age group with caution." : "";
   }
   render();
+}
+</script>
+<script type="module">
+// Webcam five-times-sit-to-stand with MediaPipe Pose Landmarker (Google AI Edge).
+// Runs in the browser; the measured time is written into #ft, which feeds FrailtyCalc.assess().
+{
+const $=id=>document.getElementById(id);
+const box=$("cam"),vid=$("camVid"),cv=$("camCv"),ctx=cv.getContext("2d");
+const T={mode:null,stream:null,lm:null,raf:0,t0:0,running:false,reps:0,up:false,ang:[],last:-1};
+const msg=t=>$("camMsg").textContent=t, stat=t=>$("camStat").textContent=t;
+const dots=()=>$("camReps").innerHTML=[1,2,3,4,5].map(n=>`<i class="${n<=T.reps?"on":""}">${n}</i>`).join("");
+async function loadPose(){
+  if(T.lm)return T.lm;
+  stat("Loading pose tracking…");
+  const base=new URL("prototype/mp/",location.href).href;
+  const {FilesetResolver,PoseLandmarker}=await import(base+"vision_bundle.mjs");
+  const fs=await FilesetResolver.forVisionTasks(base);
+  const b64=await (await fetch(base+"pose_model.b64.txt")).text();
+  const buf=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));
+  T.lm=await PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:"GPU"},runningMode:"VIDEO",numPoses:1});
+  return T.lm;
+}
+function reset(){T.running=false;T.reps=0;T.up=false;T.ang=[];$("camClock").textContent="0.0";dots();$("camStart").hidden=false;
+  msg(T.mode==="file"?"Press Start to play the video":"Sit with arms folded, then press Start")}
+async function open(mode){
+  T.mode=mode;box.hidden=false;box.classList.toggle("mirror",mode==="cam");$("camTap").hidden=true;reset();
+  document.body.style.overflow="hidden";
+  try{await loadPose();stat("Pose tracking ready. Keep your whole body in view.");cancelAnimationFrame(T.raf);loop()}
+  catch(e){console.warn(e);T.mode="manual";$("camTap").hidden=false;stat("Pose tracking could not load, so counting is manual: tap “Count a stand” each time.")}
+}
+function close(){cancelAnimationFrame(T.raf);T.running=false;if(T.stream){T.stream.getTracks().forEach(t=>t.stop());T.stream=null}vid.pause();box.hidden=true;document.body.style.overflow=""}
+$("camOpen").addEventListener("click",async()=>{
+  $("camNote").textContent="Asking for camera access…";
+  try{T.stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720,facingMode:"user"},audio:false});
+    vid.removeAttribute("src");vid.srcObject=T.stream;await vid.play();$("camNote").textContent="";open("cam")}
+  catch(e){$("camNote").textContent="The camera could not be opened. Check that this site is allowed to use the camera in your browser settings, or use a recorded video."}
+});
+$("camFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;vid.srcObject=null;vid.src=URL.createObjectURL(f);open("file");e.target.value=""});
+$("camStart").addEventListener("click",()=>{
+  if(T.mode==="file"){vid.currentTime=0;vid.play()}
+  let n=3;$("camStart").hidden=true;msg(n);
+  const iv=setInterval(()=>{n--;if(n>0)msg(n);else{clearInterval(iv);msg("Go! Stand up fully");T.running=true;T.t0=performance.now();tick()}},800);
+});
+$("camTap").addEventListener("click",()=>{if(T.running)rep()});
+$("camRedo").addEventListener("click",()=>{if(T.mode==="file")vid.pause();reset()});
+$("camClose").addEventListener("click",close);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.hidden)close()});
+function tick(){if(!T.running)return;$("camClock").textContent=((performance.now()-T.t0)/1000).toFixed(1);requestAnimationFrame(tick)}
+function rep(){
+  T.reps++;dots();msg(T.reps<5?`${T.reps}: sit down, then stand again`:"Done!");
+  if(T.reps<5)return;
+  T.running=false;const s=(performance.now()-T.t0)/1000;$("camClock").textContent=s.toFixed(1);
+  stat(`Your time: ${s.toFixed(1)} seconds`);
+  $("unable").checked=false;$("ft").value=s.toFixed(1);$("ft").dispatchEvent(new Event("input"));
+  $("camNote").textContent=`Measured by camera: ${s.toFixed(1)} seconds. Results updated.`;
+  setTimeout(close,1800);
+}
+function angle(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];return Math.acos((v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)+1e-6))*180/Math.PI}
+const BONES=[[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]];
+function loop(){
+  T.raf=requestAnimationFrame(loop);
+  if(!T.lm||vid.readyState<2||vid.currentTime===T.last)return;T.last=vid.currentTime;
+  cv.width=vid.videoWidth;cv.height=vid.videoHeight;
+  const r=T.lm.detectForVideo(vid,performance.now());const p=r.landmarks&&r.landmarks[0];
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(!p){stat("No person found. Step back so your whole body is in view.");return}
+  ctx.lineWidth=8;ctx.strokeStyle="#f2a541";ctx.lineCap="round";
+  for(const[a,b]of BONES){ctx.beginPath();ctx.moveTo(p[a].x*cv.width,p[a].y*cv.height);ctx.lineTo(p[b].x*cv.width,p[b].y*cv.height);ctx.stroke()}
+  const vis=i=>p[i].visibility||0;
+  const side=vis(23)+vis(25)+vis(27)>=vis(24)+vis(26)+vis(28)?[23,25,27]:[24,26,28];
+  T.ang.push(angle(p[side[0]],p[side[1]],p[side[2]]));if(T.ang.length>5)T.ang.shift();
+  const k=T.ang.reduce((x,y)=>x+y,0)/T.ang.length;
+  stat(`Knee angle ${Math.round(k)}° (${T.up?"standing":"seated"})`);
+  if(!T.running)return;
+  if(!T.up&&k>155){T.up=true;rep()}else if(T.up&&k<115){T.up=false;if(T.reps<5)msg("Stand up again")}
+}
 }
 </script>
 </body>
