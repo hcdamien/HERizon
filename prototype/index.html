@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frailty check prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, warm, plain-spoken; a kind clinician talking to an older adult.
+   IDEA: a large-print appointment card you move through one step at a time.
+   PICTURE: each screen's working thing (chair steps, live camera, survey, the result gauge and scale ladder).
+   COLOUR and TYPE: deep plum ground bands, white cards, coral accent; Atkinson Hyperlegible at 20px base.
+   LAYOUT: one centred column up to 880px, step rail on top, one big primary button per screen. */
+:root{color-scheme:light dark;--bg:light-dark(#faf7f8,#140f13);--card:light-dark(#fff,#211a20);--ink:light-dark(#1b1219,#f7f0f5);--mute:light-dark(#4d4049,#cdbfc8);--plum:light-dark(#5b1f4f,#e3a6d4);--plumbg:light-dark(#5b1f4f,#3a1533);--coral:light-dark(#b8361f,#ff9a83);--line:light-dark(#d9ccd5,#43363f);--soft:light-dark(#f2e8ef,#2b2129)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.1;text-wrap:balance;margin:0 0 .5em}h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(28px,4.4vw,38px)}
+p{margin:0 0 1em;max-width:62ch}
+.top{background:var(--plumbg);color:#fff;padding:14px max(5vw,16px)}
+.rail{display:flex;gap:6px;flex-wrap:wrap;list-style:none;margin:0;padding:0;font-size:16px}
+.rail li{flex:1 1 90px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.1);color:#f3dcea}
+.rail li.on{background:#fff;color:#5b1f4f;font-weight:700}.rail li.done{color:#fff}
+.rail b{display:block;font-size:13px;opacity:.85}.rail .num{display:none}
+main{max-width:880px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px) 64px}
+section[hidden]{display:none}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);margin:0 0 22px}
+.btn{font:inherit;font-weight:700;font-size:22px;min-height:60px;padding:12px 28px;border-radius:14px;border:3px solid var(--plum);background:var(--plum);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--plum)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible+span,a:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.note{font-size:16px;color:var(--mute)}
+.tag{display:inline-block;font-size:15px;font-weight:700;color:var(--coral);border:2px solid currentColor;border-radius:8px;padding:1px 8px;vertical-align:middle}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero svg{width:100%;height:auto}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:start}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--soft);color:var(--plum);font-weight:700;font-size:24px}
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;text-align:center}
+.calc div{background:var(--soft);border-radius:14px;padding:16px}.calc strong{display:block;font-size:24px;color:var(--plum)}
+/* test screen */
+#test{position:fixed;inset:0;background:#000;color:#fff;z-index:5}
+#test video,#test canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#test .demo{position:absolute;inset:0;display:grid;place-items:center;background:#1d1219}
+#test .demo svg{height:62vh;width:auto}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px max(3vw,14px);background:linear-gradient(#000c,#0000)}
+.time{font-size:clamp(64px,13vw,150px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000}
+.time small{font-size:.35em;opacity:.8}
+.reps{display:flex;gap:10px}.reps i{width:clamp(34px,6vw,58px);height:clamp(34px,6vw,58px);border-radius:50%;border:4px solid #fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:clamp(18px,3vw,26px)}
+.reps i.on{background:#ff9a83;border-color:#ff9a83;color:#1b1219}
+.msg{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font-size:clamp(28px,5vw,48px);font-weight:700;text-align:center;text-shadow:0 2px 14px #000;width:min(90vw,800px)}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:16px max(3vw,14px) 22px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;background:linear-gradient(#0000,#000d)}
+.bar .btn{background:#fff;color:#1b1219;border-color:#fff}.bar .btn.ghost{background:#0008;color:#fff}
+.bar .stat{font-size:16px;flex-basis:100%;text-align:center;opacity:.9}
+/* survey */
+fieldset{border:0;margin:0 0 26px;padding:0}legend{font-weight:700;font-size:22px;margin-bottom:10px}
+.opts{display:grid;gap:10px}
+.opts label{display:block;cursor:pointer}.opts input{position:absolute;opacity:0}
+.opts span{display:block;padding:14px 18px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+.opts input:checked+span{border-color:var(--plum);background:var(--soft);font-weight:700;box-shadow:inset 6px 0 0 var(--plum)}
+/* results */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+.big{font-size:clamp(72px,14vw,120px);font-weight:700;line-height:1;color:var(--plum)}
+.gauge{position:relative;height:34px;border-radius:17px;background:linear-gradient(90deg,#3f8f6f,#c9a227 45%,#d06a2a 70%,#a3271b);margin:30px 0 8px}
+.gauge b{position:absolute;top:-12px;width:6px;height:58px;background:var(--ink);border-radius:3px;transform:translateX(-50%)}
+.ticks{display:flex;justify-content:space-between;font-size:15px;color:var(--mute)}
+.ladder{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ladder li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.ladder li span{font-size:16px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ladder li.on{border-color:var(--plum);background:var(--plum);color:var(--bg);font-weight:700}.ladder li.on span{color:inherit}
+.ladder em{display:block;font-style:normal;font-size:16px;font-weight:400;opacity:.85}
+@media(max-width:700px){.hero,.res,.calc{grid-template-columns:minmax(0,1fr)}.rail b{display:none}.rail li{flex-basis:44px;text-align:center}.rail .lbl{display:none}.rail .num{display:inline}}
+@media(prefers-reduced-motion:no-preference){.gauge b{transition:left 1.2s cubic-bezier(.2,.8,.2,1)}}
+</style>
+</head>
+<body>
+<header class="top"><ol class="rail" id="rail" aria-label="Progress"></ol></header>
+<main>
+
+<section id="landing" data-step="1">
+  <div class="hero">
+    <div>
+      <h1>Check your strength and steadiness in five minutes</h1>
+      <p>A short chair exercise and a few questions give you an estimate of your frailty risk, so you can talk to your care team early.</p>
+      <div class="row"><button class="btn" data-go="about">Get started</button></div>
+      <p class="note" style="margin-top:18px">You will need a sturdy chair without wheels, and a laptop or phone with a camera.</p>
+    </div>
+    <svg viewBox="0 0 320 300" role="img" aria-label="A woman rising from a chair">
+      <ellipse cx="160" cy="282" rx="130" ry="12" fill="var(--soft)"/>
+      <g fill="var(--plum)" opacity=".28"><rect x="70" y="150" width="96" height="14" rx="5"/><rect x="72" y="70" width="14" height="90" rx="6"/><rect x="76" y="160" width="10" height="120"/><rect x="150" y="160" width="10" height="120"/></g>
+      <g fill="none" stroke="var(--plum)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M188 152 L196 216 L196 276"/><path d="M182 150 L176 214 L180 276"/>
+        <path d="M184 150 L190 70"/><path d="M186 92 L214 124 L236 116" stroke-width="13"/>
+      </g>
+      <circle cx="194" cy="46" r="22" fill="var(--plum)"/>
+      <path d="M232 98 a40 40 0 0 1 30 -48" fill="none" stroke="var(--coral)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M254 46 l12 4 -6 11" fill="none" stroke="var(--coral)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+</section>
+
+<section id="about" data-step="2" hidden>
+  <h2>What this check measures</h2>
+  <p>Frailty means the body has less reserve to bounce back from illness or a fall. It is common, it often goes unnoticed, and it can improve with exercise, nutrition and support. Many studies of frailty under-represent women, who live longer with it.</p>
+  <div class="card">
+    <h2 style="font-size:26px">Part 1: Five times sit to stand</h2>
+    <p>You stand up from a chair and sit down again five times, as quickly as you safely can. The camera watches your hips and knees to count each stand and time the test. Slower times are linked with weaker leg muscles and higher frailty risk.</p>
+    <h2 style="font-size:26px">Part 2: A quick survey</h2>
+    <p style="margin:0">A few questions about energy, activity and health in the past month.</p>
+  </div>
+  <div class="card">
+    <h2 style="font-size:26px">How we calculate your result <span class="tag">Placeholder model</span></h2>
+    <div class="calc"><div><strong>Chair test time</strong>seconds for five stands</div><div><strong>Survey answers</strong>points per answer</div><div><strong>Risk estimate</strong>Your estimated future strength and quality of life</div></div>
+    <p class="note" style="margin:14px 0 0">Both parts are combined in a statistical model that gives a probability. We then show where that probability sits on the Clinical Frailty Scale, a 9-level scale doctors use. The formula in this prototype is a sample, not the final model.</p>
+  </div>
+  <div class="row"><button class="btn ghost" data-go="landing">Back</button><button class="btn" data-go="camera">Continue</button></div>
+</section>
+
+<section id="camera" data-step="3" hidden>
+  <h2>Set up your camera</h2>
+  <ol class="steps">
+    <li><div><strong>Place your chair</strong><br>Put a sturdy chair against a wall so it cannot slide.</div></li>
+    <li><div><strong>Position the camera sideways</strong><br>Set your device about 2 to 3 metres away, at hip height, so it sees your whole body from the side.</div></li>
+    <li><div><strong>Allow camera access</strong><br>When your browser asks, choose <em>Allow</em>. The video stays on your device and is not recorded or uploaded.</div></li>
+    <li><div><strong>Sit with arms crossed</strong><br>Sit back in the chair with your arms crossed over your chest. Press Start when you are ready.</div></li>
+  </ol>
+  <div class="card" style="margin-top:22px">
+    <p style="margin:0 0 12px"><strong>Choose how to run the test</strong></p>
+    <div class="row" style="margin:0">
+      <button class="btn" id="useCam">Allow camera</button>
+      <label class="btn ghost" style="display:inline-flex;align-items:center">Use a recorded video<input type="file" id="vidFile" accept="video/*" hidden></label>
+      <button class="btn ghost" id="useSim">Practice without camera</button>
+    </div>
+    <p class="note" id="camMsg" role="status" style="margin:14px 0 0">Stop at any time if you feel pain, dizzy or unsteady.</p>
+  </div>
+  <div class="row"><button class="btn ghost" data-go="about">Back</button></div>
+</section>
+
+<section id="test" data-step="4" hidden aria-label="Sit to stand test">
+  <video id="vid" playsinline muted></video>
+  <canvas id="cv"></canvas>
+  <div class="demo" id="demo" hidden><svg viewBox="0 0 200 300" aria-hidden="true"><g id="fig" fill="none" stroke="#ff9a83" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path id="legs"/><path id="torso"/><circle id="head" r="15" fill="#ff9a83" stroke="none"/></g><rect x="30" y="170" width="80" height="10" fill="#6b4a63"/></svg></div>
+  <div class="hud">
+    <div class="time" aria-live="off"><span id="clock">0.0</span><small> s</small></div>
+    <div><div class="reps" id="reps" aria-label="Stands completed"></div></div>
+  </div>
+  <div class="msg" id="msg" role="status">Sit with arms crossed, then press Start</div>
+  <div class="bar">
+    <button class="btn" id="startBtn">Start</button>
+    <button class="btn ghost" id="tapBtn" hidden>Count a stand</button>
+    <button class="btn ghost" id="redo">Restart</button>
+    <button class="btn ghost" id="quit">Exit</button>
+    <div class="stat" id="stat">Pose tracking: loading</div>
+  </div>
+</section>
+
+<section id="survey" data-step="5" hidden>
+  <h2>A few quick questions</h2>
+  <p class="note"><span class="tag">Sample questions</span> The final survey will be imported here.</p>
+  <form id="sForm"></form>
+  <div class="row"><button class="btn ghost" data-go="camera">Redo chair test</button><button class="btn" id="seeRes" disabled>See my result</button></div>
+</section>
+
+<section id="results" data-step="6" hidden>
+  <h2>Your frailty risk estimate</h2>
+  <div class="card res">
+    <div>
+      <div class="big"><span id="pct">0</span>%</div>
+      <p style="margin:6px 0 0">estimated chance of frailty</p>
+      <p style="font-size:26px;margin:10px 0 0">This is closest to <strong id="band">Managing well</strong></p>
+    </div>
+    <div>
+      <div class="gauge" aria-hidden="true"><b id="needle" style="left:0"></b></div>
+      <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      <p class="note" style="margin:16px 0 0" id="inputs"></p>
+    </div>
+  </div>
+  <h2 style="font-size:28px">How risk maps to the Clinical Frailty Scale</h2>
+  <p class="note"><span class="tag">Thresholds are guesses</span> Ranges are placeholders until they are fitted to study data.</p>
+  <ol class="ladder" id="ladder"></ol>
+  <div class="card" style="margin-top:22px">
+    <p style="margin:0"><strong>This is not a diagnosis.</strong> Share this result with your doctor or nurse, who can talk through what it means for you.</p>
+    <p class="note" style="margin:10px 0 0">Sample calculation: risk = 1 / (1 + e<sup>−z</sup>), where z = −5.5 + 0.2 × chair time in seconds + 0.3 × survey points. Placeholder weights.</p>
+  </div>
+  <div class="row"><button class="btn" data-go="landing" id="again">Start over</button></div>
+</section>
+</main>
+
+<script type="module">
+{
+const $=s=>document.querySelector(s);
+const STEPS=[["landing","Welcome"],["about","About"],["camera","Set up"],["test","Chair test"],["survey","Survey"],["results","Result"]];
+// Survey definition: replace this array with the real survey later. Each option carries its points.
+const SURVEY=[
+ {id:"tired",q:"In the past month, how often did you feel tired or worn out?",o:[["Rarely or never",0],["Some of the time",1],["Most of the time",2]]},
+ {id:"stairs",q:"Can you walk up 10 steps without resting?",o:[["Yes, easily",0],["Yes, with some difficulty",1],["No",2]]},
+ {id:"walk",q:"Can you walk about 300 metres (a few blocks) on your own?",o:[["Yes, easily",0],["Yes, with some difficulty",1],["No",2]]},
+ {id:"ill",q:"How many long-term health conditions are you being treated for?",o:[["None or one",0],["Two to four",1],["Five or more",2]]},
+ {id:"weight",q:"Have you lost weight without trying in the past year?",o:[["No",0],["A little (under 5%)",1],["Yes, more than 5%",2]]},
+ {id:"fall",q:"Have you had a fall in the past year?",o:[["No",0],["Once",1],["More than once",2]]}];
+// Probability bands to Clinical Frailty Scale words. THRESHOLDS ARE GUESSES.
+const CFS=[[0,5,"Very fit","Robust, active, among the fittest for their age"],[5,12,"Fit","No active disease symptoms, active now and then"],[12,25,"Managing well","Medical problems well controlled"],[25,40,"Living with very mild frailty","Not dependent, but symptoms limit activities"],[40,55,"Living with mild frailty","Needs help with finances, transport, heavy housework"],[55,70,"Living with moderate frailty","Needs help outside the home and with bathing"],[70,82,"Living with severe frailty","Dependent for personal care, stable"],[82,92,"Living with very severe frailty","Fully dependent, approaching end of life"],[92,100,"Terminally ill","Life expectancy under 6 months"]];
+const S={time:null,ans:{}};
+
+function show(id){
+  if(!STEPS.some(s=>s[0]===id))id="landing";
+  if(id==="test"&&!T.mode)id="camera";
+  if(id==="results"&&(S.time==null||Object.keys(S.ans).length<SURVEY.length))id=S.time==null?"camera":"survey";
+  document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==id);
+  const i=STEPS.findIndex(s=>s[0]===id);
+  $("#rail").innerHTML=STEPS.map((s,k)=>`<li class="${k===i?"on":k<i?"done":""}" ${k===i?'aria-current="step"':""}><b>Step ${k+1}</b><span class="lbl">${s[1]}</span><span class="num">${k+1}</span></li>`).join("");
+  if(id!=="test")stopTest();
+  if(id==="test")enterTest();
+  if(id==="results")renderResults();
+  if(location.hash.slice(1)!==id)history.replaceState(null,"","#"+id);
+  scrollTo(0,0);
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+
+// ---------- survey ----------
+$("#sForm").innerHTML=SURVEY.map((q,i)=>`<fieldset><legend>${i+1}. ${q.q}</legend><div class="opts">${q.o.map(([t,p],k)=>`<label><input type="radio" name="${q.id}" value="${p}" id="${q.id}${k}"><span>${t}</span></label>`).join("")}</div></fieldset>`).join("");
+$("#sForm").addEventListener("change",e=>{S.ans[e.target.name]=+e.target.value;$("#seeRes").disabled=Object.keys(S.ans).length<SURVEY.length});
+$("#seeRes").onclick=()=>show("results");
+
+// ---------- results ----------
+function renderResults(){
+  const pts=Object.values(S.ans).reduce((a,b)=>a+b,0);
+  const z=-5.5+0.2*S.time+0.3*pts, p=Math.round(100/(1+Math.exp(-z)));
+  const b=CFS.find(c=>p>=c[0]&&p<(c[1]===100?101:c[1]));
+  $("#pct").textContent=p;$("#band").textContent=b[2];
+  $("#inputs").textContent=`Chair test: ${S.time.toFixed(1)} seconds for five stands. Survey: ${pts} of ${SURVEY.length*2} points.`;
+  $("#ladder").innerHTML=CFS.map(c=>`<li class="${c===b?"on":""}"><div>${c[2]}<em>${c[3]}</em></div><span>${c[0]}–${c[1]}%</span></li>`).join("");
+  $("#needle").style.left="0%";requestAnimationFrame(()=>requestAnimationFrame(()=>$("#needle").style.left=p+"%"));
+}
+
+// ---------- chair test ----------
+const T={mode:null,stream:null,lm:null,raf:0,t0:0,running:false,reps:0,up:false,ang:[],last:-1,simT:0};
+const vid=$("#vid"),cv=$("#cv"),ctx=cv.getContext("2d");
+const msg=t=>$("#msg").textContent=t, stat=t=>$("#stat").textContent=t;
+function drawReps(){$("#reps").innerHTML=[1,2,3,4,5].map(n=>`<i class="${n<=T.reps?"on":""}">${n}</i>`).join("")}
+
+$("#useCam").onclick=async()=>{
+  $("#camMsg").textContent="Asking for camera…";
+  try{T.stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720,facingMode:"user"},audio:false});vid.srcObject=T.stream;T.mode="cam";show("test")}
+  catch(e){$("#camMsg").textContent="The camera could not be opened here. Try a recorded video, practise without a camera, or open this page in its own browser tab."}
+};
+$("#vidFile").onchange=e=>{const f=e.target.files[0];if(!f)return;vid.srcObject=null;vid.src=URL.createObjectURL(f);vid.loop=false;T.mode="file";show("test")};
+$("#useSim").onclick=()=>{T.mode="sim";show("test")};
+
+async function loadPose(){
+  if(T.lm)return T.lm;
+  stat("Pose tracking: loading model…");
+  const base=new URL("./mp/",location.href).href;
+  const {FilesetResolver,PoseLandmarker}=await import(base+"vision_bundle.mjs");
+  const fs=await FilesetResolver.forVisionTasks(base);
+  // model stored as base64 text so it can be served with the page
+  const b64=await (await fetch(base+"pose_model.b64.txt")).text();
+  const buf=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));
+  T.lm=await PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:"GPU"},runningMode:"VIDEO",numPoses:1});
+  return T.lm;
+}
+function resetRun(){T.running=false;T.reps=0;T.up=false;T.ang=[];$("#clock").textContent="0.0";drawReps();$("#startBtn").hidden=false;$("#startBtn").textContent="Start"}
+async function enterTest(){
+  resetRun();const sim=T.mode==="sim";
+  $("#demo").hidden=!sim;vid.hidden=cv.hidden=sim;$("#tapBtn").hidden=T.mode!=="manual";
+  msg(T.mode==="file"?"Press Start to play the video":"Sit with arms crossed, then press Start");
+  if(sim){stat("Practice mode: a demo figure shows how the test runs and is timed");pose(0);return}
+  if(T.mode==="cam")vid.play();
+  try{await loadPose();stat("Pose tracking: ready. Keep your whole body in view.");loop()}
+  catch(e){T.mode="manual";$("#tapBtn").hidden=false;stat("Pose tracking could not load here, so counting is manual: tap “Count a stand” each time.");console.warn(e)}
+}
+function stopTest(){cancelAnimationFrame(T.raf);T.running=false;if(T.stream){T.stream.getTracks().forEach(t=>t.stop());T.stream=null}vid.pause()}
+
+$("#startBtn").onclick=()=>{
+  if(T.mode==="file"){vid.currentTime=0;vid.play()}
+  let n=3;$("#startBtn").hidden=true;msg(n);
+  const iv=setInterval(()=>{n--;if(n>0)msg(n);else{clearInterval(iv);msg("Go! Stand up fully");T.running=true;T.t0=performance.now();T.simT=0;tick()}},800);
+};
+$("#tapBtn").onclick=()=>{if(T.running)rep()};
+$("#redo").onclick=()=>enterTest();
+$("#quit").onclick=()=>show("camera");
+function tick(){if(!T.running)return;const s=(performance.now()-T.t0)/1000;$("#clock").textContent=s.toFixed(1);if(T.mode==="sim")simStep(s);requestAnimationFrame(tick)}
+function rep(){
+  T.reps++;drawReps();msg(T.reps<5?`${T.reps} — sit down, then stand again`:"Done!");
+  if(T.reps>=5){T.running=false;S.time=+((performance.now()-T.t0)/1000).toFixed(1);$("#clock").textContent=S.time.toFixed(1);
+    stat(`Your time: ${S.time.toFixed(1)} seconds`);setTimeout(()=>show("survey"),1800)}
+}
+// knee angle (hip–knee–ankle). Standing ≈ 170°, seated ≈ 90°.
+function angle(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];return Math.acos((v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)+1e-6))*180/Math.PI}
+const BONES=[[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]];
+function loop(){
+  T.raf=requestAnimationFrame(loop);
+  if(!T.lm||vid.readyState<2||vid.currentTime===T.last)return;T.last=vid.currentTime;
+  cv.width=vid.videoWidth;cv.height=vid.videoHeight;
+  const r=T.lm.detectForVideo(vid,performance.now());const p=r.landmarks&&r.landmarks[0];
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(!p){stat("Pose tracking: no person found. Step back so your whole body is in view.");return}
+  ctx.lineWidth=8;ctx.strokeStyle="#ff9a83";ctx.lineCap="round";
+  for(const[a,b]of BONES){ctx.beginPath();ctx.moveTo(p[a].x*cv.width,p[a].y*cv.height);ctx.lineTo(p[b].x*cv.width,p[b].y*cv.height);ctx.stroke()}
+  const side=(p[23].visibility+p[25].visibility+p[27].visibility)>=(p[24].visibility+p[26].visibility+p[28].visibility)?[23,25,27]:[24,26,28];
+  const a=angle(p[side[0]],p[side[1]],p[side[2]]);T.ang.push(a);if(T.ang.length>5)T.ang.shift();
+  const k=T.ang.reduce((x,y)=>x+y,0)/T.ang.length;
+  stat(`Pose tracking: knee angle ${Math.round(k)}° (${T.up?"standing":"seated"})`);
+  if(!T.running)return;
+  if(!T.up&&k>155){T.up=true;rep()}else if(T.up&&k<115){T.up=false;if(T.reps<5)msg("Stand up again")}
+}
+// practice-mode figure: one stand every ~2.3 s
+function pose(u){const hy=170-60*u,hx=70+10*u,ky=200-20*u,kx=120-35*u;
+  $("#legs").setAttribute("d",`M${hx} ${hy} L${kx} ${ky} L${kx-5+20*u} 280`);$("#torso").setAttribute("d",`M${hx} ${hy} L${hx+30*(1-u)} ${hy-85}`);
+  $("#head").setAttribute("cx",hx+33*(1-u));$("#head").setAttribute("cy",hy-105)}
+function simStep(s){const c=(s%2.3)/2.3,u=c<.5?c*2:2-c*2;pose(u);if(!T.up&&u>.95){T.up=true;rep()}else if(T.up&&u<.3)T.up=false}
+
+show(location.hash.slice(1)||"landing");
+}
+</script>
+</body>
+</html>
