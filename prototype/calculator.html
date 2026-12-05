@@ -98,7 +98,7 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
 .lvl.on{border-color:var(--plum);background:var(--plum);color:var(--bg);font-weight:700}.lvl.on .rng,.lvl.on .more>span{color:inherit;font-weight:400}
 .lvl .you{font-size:14px;font-weight:600;background:var(--sun);color:#2a1a10;border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:middle}
 .ext{color:var(--plum);font-weight:600}
-.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .met h3{font-size:20px;margin:0 0 6px;line-height:1.2}
 .mbig{font-size:clamp(52px,9vw,76px);font-weight:800;line-height:1;color:var(--plum)}
 .meter{height:14px;border-radius:7px;background:var(--soft);margin:14px 0 10px;overflow:hidden}
@@ -250,6 +250,12 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
         <div class="meter" aria-hidden="true"><i id="osteoBar"></i></div>
         <p class="note" id="osteoWhy"></p>
       </div>
+      <div class="card met">
+        <h3>Chance of 2 or more new chronic conditions in the next 10 years</h3>
+        <div class="mbig"><span id="chron">0</span>%</div>
+        <div class="meter" aria-hidden="true"><i id="chronBar"></i></div>
+        <p class="note" id="chronWhy"></p>
+      </div>
     </div>
     <div class="card">
       <h3 style="margin:0 0 8px">Factors behind these numbers</h3>
@@ -332,7 +338,7 @@ const S={time:null,ans:{}}; // HERizon is for women: female norms are used throu
 // Age caps: NHANES public files top-code age at 80, so the falls and osteoporosis models use at most 80.
 // NHATS reports its oldest group as 90+, so the frailty model uses at most 90. The age box accepts up to 122,
 // the oldest verified age of any person (Jeanne Calment, 122 years 164 days; Guinness World Records).
-const AGE_MAX=122, NHANES_TOP=80, NHATS_TOP=90;
+const AGE_MAX=122, NHANES_TOP=99, NHATS_TOP=90; // NHANES-side models: oldest age in the HERizon synthetic baseline file
 // Multimorbidity warning sign: 5 or more of the 16 conditions (team decision 2026-12-05; the scoring sheet draft used 3,
 // which applied to 67.5% of women in the synthetic data).
 const MULTI_CUT=5;
@@ -397,10 +403,6 @@ $("#other").addEventListener("input",showRecog);
 // Logistic regressions fitted on the team's synthetic files (2026-12-05). Coefficients are log odds ratios.
 // Frailty at year 10 (score 3+): the team's NHATS model in models/nhats_prediction.js (synthetic data, held-out AUROC 0.778, Brier 0.187).
 // Any fall in the past 12 months: HERizon synthetic (NHANES variables), women 65+, n=3,000, held-out AUC 0.67.
-const FALL={b0:-1.926,age10:.198,under:.222,obese:.004,adl_n:.260,walk_some:.054,walk_much:.395,equip:.125,phq2:.178,memory:.074,hosp:.404,ncond:.135,osteo:.293,hipfx50:.358,wloss:.088,arthritis:.078,stroke:.082,diabetes:.132};
-// Diagnosed osteoporosis: HERizon synthetic, n=3,000, held-out AUC 0.69. Evaluated at age + 10 for the 10-year view.
-const OST={b0:-1.538,age10:.552,bmi_c:-.531,hipfx50:1.282,copd:1.025,hrt:-.222,adl_any:.182,walk_much:.225};
-const PAST_FALL_OR=3.22; // history of falls, pooled OR (Li et al., Front Med 2023, PMC9853191)
 const sigma=z=>1/(1+Math.exp(-z)), pct=q=>Math.min(99,Math.max(1,Math.round(100*q)));
 function features(){
   const a=S.ans, age=num("#age"), h=num("#ht"), w=num("#wt"), w1=num("#wt1");
@@ -412,6 +414,21 @@ function features(){
   const wloss=!!(w1&&w&&w1-w>=10&&a.wt_intent===0);
   const hipfx50=a.hipfx===1&&a.hipfx_age===1;
   return {a,age,bmi,walk,adl,conds,ncond:conds.length,phq,wloss,hipfx50,falls:a.falls??0};
+}
+// Survey answers -> HERizon CSV field names, for the team's NHANES-side models (models/nhanes_prediction.js).
+// Unanswered optional items are left blank; the model fills them with the training-data median, as the script does.
+function nhanesAnswers(f){
+  const a=S.ans, w=num("#wt"), w1=num("#wt1")??w, nz=k=>a[k]??null, lmp=num("#lmp");
+  const C={arthritis:"arthritis",hypertension:"hypertension",high_cholesterol:"high_cholesterol",diabetes:"diabetes",chd:"coronary_heart_disease",chf:"congestive_heart_failure",angina:"angina",heart_attack:"heart_attack",stroke:"stroke",copd:"copd_emphysema_chronic_bronchitis",asthma:"asthma",cancer:"cancer",kidneys:"weak_or_failing_kidneys",liver:"liver_condition",thyroid:"thyroid_problem"};
+  const r={age_years:Math.min(f.age,NHANES_TOP),height_in:num("#ht"),weight_lb:w,weight_1y_ago_lb:w1,weight_change_intentional:w1!==w?nz("wt_intent"):null,
+    osteoporosis:a.osteoporosis,osteoporosis_medicine:a.osteoporosis===1?nz("osteo_med"):null,ever_hip_fracture:a.hipfx,hip_fracture_after_50:f.hipfx50?1:0,
+    hospitalization_past_12m:a.hosp,falls_past_12m:a.falls,fall_injury:a.falls>0?nz("fall_injury"):null,memory_confusion_limitation:a.memory,
+    needs_special_equipment_to_walk:a.equip,walking_quarter_mile:f.walk,adl_walk_between_rooms:a.adl_walk,adl_get_in_out_of_bed:a.adl_bed,adl_eating:a.adl_eat,adl_dressing:a.adl_dress,
+    phq2_little_interest:a.phq1,phq2_feeling_down:a.phq2,phq2_total:f.phq,age_last_menstrual_period:lmp??null,
+    ever_used_female_hormones:nz("hrt"),ever_used_hormonal_birth_control:nz("bc"),ever_pregnant:nz("preg"),gestational_diabetes:a.preg===1?nz("gdm"):null,
+    bmi_kg_m2:f.bmi,weight_change_pct_1y:w1?100*(w-w1)/w1:0,chronic_condition_count:f.ncond+(a.osteoporosis===1?1:0)};
+  for(const[k,c]of Object.entries(C))r[c]=a[k];
+  return r;
 }
 // HERizon Frailty Scoring rules (draft, 7-point). Apply from 7 downward.
 function cfsScore(f){
@@ -442,20 +459,10 @@ function renderResults(){
   try{nh=window.predictFrailty({age:Math.min(age,NHATS_TOP),height_in:num("#ht"),weight_lb:num("#wt"),phq2_total:f.phq,smoking_status:a.smoke,self_rated_health:a.srh,chair_stand_seconds:S.skip?undefined:S.time,unable_to_complete:!!S.skip})}
   catch(e){console.warn(e);$("#pct").textContent="–";$("#inputs").textContent="The frailty estimate could not be calculated. Please check your height, weight and answers, or redo the chair test.";return}
   const p=pct(nh.frailty_probability), sc=nh.chair_stand_score;
-  // falls (HERizon model): the model predicts the yearly fall rate for people like you; your own fall history then
-  // splits that rate, using the published OR for a past fall, so the average stays the same.
-  const walkMuch=[2,3,4].includes(f.walk);
-  const zA=FALL.b0+FALL.age10*(Math.min(age,NHANES_TOP)-75)/10+(under?FALL.under:0)+(obese?FALL.obese:0)+FALL.adl_n*f.adl.filter(x=>x>=1).length
-    +(f.walk===1?FALL.walk_some:0)+(walkMuch?FALL.walk_much:0)+(a.equip===1?FALL.equip:0)+FALL.phq2*f.phq+(a.memory===1?FALL.memory:0)
-    +(a.hosp===1?FALL.hosp:0)+FALL.ncond*f.ncond+(a.osteoporosis===1?FALL.osteo:0)+(f.hipfx50?FALL.hipfx50:0)+(f.wloss?FALL.wloss:0)
-    +(a.arthritis===1?FALL.arthritis:0)+(a.stroke===1?FALL.stroke:0)+(a.diabetes===1?FALL.diabetes:0);
-  const base=sigma(zA); let lo=-12,hi=12; // find odds for people who did not fall so that the mix averages to the base rate
-  for(let i=0;i<60;i++){const m=(lo+hi)/2, mix=(1-base)*sigma(m)+base*sigma(m+Math.log(PAST_FALL_OR));if(mix<base)lo=m;else hi=m}
-  const fall=pct(sigma(lo+(f.falls>0?Math.log(PAST_FALL_OR):0)));
-  // osteoporosis (HERizon model, at age + 10)
-  const hasOst=a.osteoporosis===1;
-  const zO=OST.b0+OST.age10*(Math.min(age+10,NHANES_TOP)-75)/10+(bmi!=null?OST.bmi_c*(bmi-28)/5:0)+(f.hipfx50?OST.hipfx50:0)+(a.copd===1?OST.copd:0)+(a.hrt===1?OST.hrt:0)+(f.adl.some(x=>x>=1)?OST.adl_any:0)+(walkMuch?OST.walk_much:0);
-  const osteo=pct(sigma(zO));
+  // falls (1 year), new osteoporosis (10 years), 2+ new chronic conditions (10 years): team's NHANES-side models
+  renderCalc();
+  const hasOst=a.osteoporosis===1, nr=window.predictNhanes(nhanesAnswers(f));
+  const fall=pct(nr.fall_1y), osteo=pct(nr.osteoporosis_10y), chron=pct(nr.new_chronic_10y);
   const c=cfsScore(f), b=CFS[c.lvl-1];
   $("#pct").textContent=p;$("#band").textContent=b[1];
   let pc="";
@@ -463,11 +470,13 @@ function renderResults(){
   $("#inputs").textContent=(S.skip?"Chair test: skipped (counted as unable to complete 5 stands).":`Chair test: ${S.time.toFixed(1)} seconds for five stands (SPPB chair score ${sc} of 4).${pc}`);
   $("#ladder").innerHTML=CFS.map((x,i)=>`<li><button type="button" class="lvl${x===b?" on open":""}" aria-expanded="${x===b}" aria-controls="lv${i}"><span>${x[1]}${x===b?'<span class="you">You</span>':""}<br><span style="font-size:16px;font-weight:400;opacity:.85">${x[2]}</span></span><span class="rng">Level ${x[0]}</span><span class="more" id="lv${i}"><span>${x[3]}${x===b?`<br><em>Why: ${c.notes.map(esc).join("; ")}.</em>`:""}</span></span></button></li>`).join("");
   $("#fall").textContent=fall;
-  $("#fallWhy").textContent=`About ${Math.round(fall/10)} in 10 women with similar answers may have a fall in the next 12 months.`+(f.falls>0?" Your fall in the past year is the strongest single factor.":"");
+  $("#fallWhy").textContent=`About ${Math.round(fall/10)} in 10 women with similar answers had a fall in the year after the survey.`+(f.falls>0?" Falls in the past year are the strongest single factor.":"");
+  $("#chron").textContent=chron;
+  $("#chronWhy").textContent=`About ${Math.round(chron/10)} in 10 women with similar answers who were alive 10 years later had been told they had 2 or more chronic conditions they did not have before.`;
   $("#osteo").textContent=hasOst?"—":osteo;
-  $("#osteoWhy").textContent=hasOst?"You told us a doctor has diagnosed osteoporosis, so this estimate does not apply. Ask your doctor about treatment and fracture prevention.":`About ${Math.round(osteo/10)} in 10 women with similar answers may be diagnosed with osteoporosis within 10 years.`;
+  $("#osteoWhy").textContent=hasOst?"You told us a doctor has diagnosed osteoporosis, so this estimate does not apply. Ask your doctor about treatment and fracture prevention.":`About ${Math.round(osteo/10)} in 10 women with similar answers who did not have osteoporosis were newly diagnosed within 10 years.`;
   const adlTxt=f.adl.filter(x=>x>=1).length;
-  const fl=[`Age ${age}`+(age>NHANES_TOP?` (the falls and osteoporosis models use ${NHANES_TOP}, the oldest age NHANES reports${age>NHATS_TOP?`; the frailty model uses ${NHATS_TOP}`:""})`:""),bmi?`BMI ${bmi.toFixed(1)}`:"BMI not given",S.skip?"Chair test: skipped":`Chair test: ${S.time.toFixed(1)} s (SPPB ${sc}/4)`,
+  const fl=[`Age ${age}`+(age>NHANES_TOP?` (the falls, osteoporosis and chronic-condition models use ${NHANES_TOP}, the oldest age in their data${age>NHATS_TOP?`; the frailty model uses ${NHATS_TOP}`:""})`:""),bmi?`BMI ${bmi.toFixed(1)}`:"BMI not given",S.skip?"Chair test: skipped":`Chair test: ${S.time.toFixed(1)} s (SPPB ${sc}/4)`,
     `Self-rated health: ${SRH.find(x=>x[1]===a.srh)[0]}`,`PHQ-2 mood score: ${f.phq} of 6`,`Daily activities with difficulty: ${adlTxt} of 4`,
     `Walking a quarter mile: ${a.equip===1?"needs special equipment":[...DIFF,["Do not do",4]].find(x=>x[1]===f.walk)[0].toLowerCase()}`,
     `Falls in the past 12 months: ${["none","1–2","3–4","5–9","10 or more"][f.falls]}`,`Overnight hospital stay: ${a.hosp===1?"yes":"no"}`,
@@ -477,23 +486,22 @@ function renderResults(){
   const {typed}=typedConditions();
   const chips=f.conds.concat(hasOst?["Osteoporosis"]:[]).map(t=>`<span>${esc(t)}</span>`).concat(typed.map(t=>`<span class="un" title="Listed by you; not yet part of the calculation">${esc(t)}</span>`));
   $("#comorb").innerHTML=chips.length?`<div class="chips">${chips.join("")}</div>${typed.length?'<p class="note" style="margin:8px 0 0">Outlined conditions are ones you typed. They are shown here but not yet part of the calculation.</p>':""}`:'<p class="note" style="margin:0">None listed.</p>';
-  $("#needle").style.left="0%";$("#fallBar").style.width=$("#osteoBar").style.width="0%";
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{$("#needle").style.left=p+"%";$("#fallBar").style.width=fall+"%";$("#osteoBar").style.width=(hasOst?0:osteo)+"%"}));
+  $("#needle").style.left="0%";$("#fallBar").style.width=$("#osteoBar").style.width=$("#chronBar").style.width="0%";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{$("#needle").style.left=p+"%";$("#fallBar").style.width=fall+"%";$("#osteoBar").style.width=(hasOst?0:osteo)+"%";$("#chronBar").style.width=chron+"%"}));
 }
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const orList=o=>Object.entries(o).filter(([k])=>k!=="b0").map(([k,v])=>Array.isArray(v)?`${k}: ${v.map(x=>Math.exp(x).toFixed(2)).join(" / ")}`:`${k} ${Math.exp(v).toFixed(2)}`).join(" · ");
-$("#calcBody").innerHTML=`<p class="note">Each result is 1 / (1 + e<sup>−z</sup>), shown between 1% and 99%. z adds the intercept and the log odds ratio for each answer. Numbers in brackets are odds ratios.</p>
+const renderCalc=()=>$("#calcBody").innerHTML=`<p class="note">Each result is 1 / (1 + e<sup>−z</sup>), shown between 1% and 99%. z adds the intercept and the log odds ratio for each answer. Numbers in brackets are odds ratios.</p>
 <ul class="note">
 <li><strong>Frailty 10 years from now</strong> (the team's NHATS model, <code>models/nhats_prediction.js</code>: logistic regression on 4,925 synthetic observations, 3,939 for training and 986 held out; held-out AUROC 0.778, 95% CI 0.749–0.807; Brier score 0.187). Outcome: frailty status at year 10 (score 3 or more), not new frailty arising during the 10 years. Inputs: age (we cap it at 90, the oldest age NHATS reports), BMI, PHQ-2 total, smoking (never, former, current), self-rated health, and the chair stand score (0 if you could not do the test). Proof of concept only: not clinically validated, and no risk cut-offs are defined.</li>
-<li><strong>Fall in the next year</strong> (HERizon synthetic, 3,000 women 65+, outcome = any fall in the past 12 months). Intercept ${FALL.b0}. ${orList(FALL)}. Age is capped at 80, the oldest age NHANES reports. Your own fall history then adjusts the result with the published odds ratio for a past fall (${PAST_FALL_OR}), keeping the average the same.</li>
-<li><strong>Osteoporosis within 10 years</strong> (HERizon synthetic, outcome = osteoporosis diagnosed by a doctor). Intercept ${OST.b0}. ${orList(OST)} (bmi_c is per 5 BMI units from 28). The model gives the chance of a diagnosis at your age + 10, capped at 80. Not shown if you already have the diagnosis.</li>
+<li><strong>NHANES-side models</strong> (the team's <code>herizon_prediction_models.py</code>, exported to <code>models/nhanes_prediction.js</code>): three logistic regressions on the HERizon synthetic file (3,000 women 65+) with year-1 and year-10 follow-up. Each uses all 36 survey answers in the variable plan (not smoking, self-rated health or the chair test). Missing optional answers are filled with the median of the data. Age is capped at ${NHANES_TOP}, the oldest age in the data. Performance is 5-fold cross-validated:
+ <ul>${Object.entries(window.NHANES_MODELS||{}).map(([k,m])=>`<li>${({fall_1y:"Fall in the next year: any fall in the 12 months before the year-1 follow-up (women alive at year 1)",osteoporosis_10y:"Osteoporosis within 10 years: a new diagnosis by year 10 (women alive at year 10 and without osteoporosis at the start)",new_chronic_10y:"2 or more new chronic conditions by year 10 (women alive at year 10)"})[k]}. n = ${m.n.toLocaleString()}, event rate ${m.event_rate_pct}%, AUC ${m.cv_auc}, Brier ${m.cv_brier} (${m.brier_no_model} with no model).</li>`).join("")}</ul></li>
 <li><strong>Frailty scale level</strong>: the HERizon Frailty Scoring rules (draft, not validated), applied from level 7 downward. Chair stand cut points follow the SPPB (11.19 / 13.69 / 16.69 s).</li>
-<li>Only answers you give are counted. Optional questions and typed conditions do not change the numbers.</li>
+<li>Conditions count only if you answered Yes. Typed conditions do not change the numbers. If you skip an optional women’s health question, the NHANES-side models use the most common answer in the data.</li>
 </ul>`;
 $("#evidBody").innerHTML=`<p class="note">Both data files are synthetic (simulated). They test the pipeline, not the real effect sizes.</p><ol>
 <li><strong>NHATS synthetic file</strong> (women 65+, n = 4,925): age, height, weight, PHQ-2, SPPB chair score, smoking, self-rated health, and frailty 10 years later. Used for the frailty model.</li>
-<li><strong>HERizon synthetic file</strong> (women 65+, n = 3,000): the NHANES variables in the collection plan. Used for the falls and osteoporosis models.</li>
-<li><strong>Past falls</strong>: pooled OR 3.22 (1.98–5.23). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9853191/" target="_blank" rel="noopener">Li et al., Front Med 2023</a></li>
+<li><strong>HERizon synthetic file</strong> (women 65+, n = 3,000): the NHANES variables in the collection plan at baseline, year 1 and year 10 (33% died by year 10). Used for the falls, osteoporosis and chronic-condition models.</li>
 <li><strong>Frailty scale</strong>: Rockwood et al., A global clinical measure of fitness and frailty in elderly people, CMAJ 2005;173:489–95. <a href="https://www.dal.ca/sites/gmr/our-tools/clinical-frailty-scale.html" target="_blank" rel="noopener">Dalhousie University</a></li>
 <li><strong>Chair stand scoring</strong>: Guralnik et al., J Gerontol 1994 (SPPB). <strong>PHQ-2</strong>: Kroenke et al., Med Care 2003.</li></ol>`;
 
@@ -589,6 +597,6 @@ function simStep(s){const c=(s%2.3)/2.3,u=c<.5?c*2:2-c*2;pose(u);if(!T.up&&u>.95
 show(location.hash.slice(1)||"landing");
 }
 </script>
-<script type="module">import {predictFrailty} from "./models/nhats_prediction.js";window.predictFrailty=predictFrailty;</script>
+<script type="module">import {predictFrailty} from "./models/nhats_prediction.js";import {predictNhanes,NHANES_MODELS} from "./models/nhanes_prediction.js";window.predictFrailty=predictFrailty;window.predictNhanes=predictNhanes;window.NHANES_MODELS=NHANES_MODELS;</script>
 </body>
 </html>
