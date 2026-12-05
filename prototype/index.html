@@ -71,6 +71,7 @@ section[hidden]{display:none}
 .grp{margin-top:28px}.grp h3{font-size:22px;margin:0 0 4px;line-height:1.2}
 .q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 @media(max-width:640px){.q{grid-template-columns:minmax(0,1fr)}.seg{flex-wrap:wrap}}
+textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .bar2{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:22px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 /* results */
 .res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
@@ -78,11 +79,29 @@ section[hidden]{display:none}
 .gauge{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,#e7b3c3,#c2577b 50%,#7a1f3d);margin:36px 0 10px}
 .gauge b{position:absolute;top:-14px;width:5px;height:46px;background:var(--sun);border-radius:3px;transform:translateX(-50%)}
 .ticks{display:flex;justify-content:space-between;font-size:15px;color:var(--mute)}
-.ladder{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.ladder li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
-.ladder li span{font-size:16px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
-.ladder li.on{border-color:var(--plum);background:var(--plum);color:var(--bg);font-weight:700}.ladder li.on span{color:inherit}
-.ladder em{display:block;font-style:normal;font-size:16px;font-weight:400;opacity:.85}
+.sh{font-size:24px;margin:26px 0 4px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.tabs button{font:inherit;font-weight:700;font-size:19px;min-height:52px;padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--plumbg);border-color:var(--plumbg);color:#fff}
+.tabs button:focus-visible,.lvl:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.levels{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lvl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;font:inherit;color:var(--ink);padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.lvl .rng{font-size:16px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lvl .more{grid-column:1/-1;display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+.lvl .more>span{overflow:hidden;font-size:17px;color:var(--mute)}
+.lvl.open .more{grid-template-rows:1fr}.lvl.open .more>span{padding-top:6px}
+.lvl.on{border-color:var(--plum);background:var(--plum);color:var(--bg);font-weight:700}.lvl.on .rng,.lvl.on .more>span{color:inherit;font-weight:400}
+.lvl .you{font-size:14px;font-weight:600;background:var(--sun);color:#2a1a10;border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+.ext{color:var(--plum);font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.met h3{font-size:20px;margin:0 0 6px;line-height:1.2}
+.mbig{font-size:clamp(52px,9vw,76px);font-weight:800;line-height:1;color:var(--plum)}
+.meter{height:14px;border-radius:7px;background:var(--soft);margin:14px 0 10px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#e7b3c3,#7a1f3d);transition:width 1s ease}
+.factors{margin:0;padding-left:1.2em}.factors li{margin:4px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{background:var(--soft);border-radius:999px;padding:6px 14px}
+.calcd{margin-top:12px}.calcd summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:700px){.metrics{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.hero,.res,.calc{grid-template-columns:minmax(0,1fr)}.rail b{display:none}.rail li{flex-basis:44px;text-align:center}.rail .lbl{display:none}.rail .num{display:inline}}
 @media(prefers-reduced-motion:no-preference){.gauge b{transition:left 1.2s cubic-bezier(.2,.8,.2,1)}}
 </style>
@@ -184,30 +203,73 @@ section[hidden]{display:none}
   </div>
   <p class="draft">Draft item list: built on the three domains of the harmonized 30-item frailty index (Seligman et al., J Gerontol A 2026). Replace with the paper's Supplementary Table S2 once available.</p>
   <div id="qs"></div>
+  <div class="grp"><h3><label for="other">Other long-term conditions</label></h3>
+    <p class="note" style="margin:0 0 8px">Any other chronic conditions not listed above, such as kidney disease, thyroid problems or osteoarthritis. Separate them with commas. Optional.</p>
+    <textarea id="other" rows="3" placeholder="e.g. chronic kidney disease, hypothyroidism"></textarea></div>
   <div class="bar2"><span id="qcount" class="note"></span>
     <div class="row" style="margin:0"><button class="btn ghost" data-go="camera">Redo chair test</button><button class="btn" id="seeRes" disabled>See my result</button></div></div>
 </section>
 
 <section id="results" data-step="6" hidden>
-  <h2>Your frailty risk estimate</h2>
-  <div class="card res">
-    <div>
-      <div class="big"><span id="pct">0</span>%</div>
-      <p style="margin:6px 0 0">estimated chance of frailty</p>
-      <p style="font-size:26px;margin:10px 0 0">This is closest to <strong id="band">Managing well</strong></p>
-    </div>
-    <div>
-      <div class="gauge" aria-hidden="true"><b id="needle" style="left:0"></b></div>
-      <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
-      <p class="note" style="margin:16px 0 0" id="inputs"></p>
-    </div>
+  <h2>Your results</h2>
+  <div class="tabs" role="tablist" aria-label="Results">
+    <button type="button" role="tab" id="tab-mob" aria-controls="pane-mob" aria-selected="true">Your Mobility Outlook</button>
+    <button type="button" role="tab" id="tab-hm" aria-controls="pane-hm" aria-selected="false" tabindex="-1">Your Health Metrics</button>
   </div>
-  <h2 style="font-size:28px">How risk maps to the Clinical Frailty Scale</h2>
-  <p class="note"><span class="tag">Thresholds are guesses</span> Ranges are placeholders until they are fitted to study data.</p>
-  <ol class="ladder" id="ladder"></ol>
+
+  <div role="tabpanel" id="pane-mob" aria-labelledby="tab-mob">
+    <div class="card res">
+      <div>
+        <div class="big"><span id="pct">0</span>%</div>
+        <p style="margin:6px 0 0">estimated chance of frailty</p>
+        <p style="font-size:24px;margin:10px 0 0">This is closest to <strong id="band">Managing well</strong></p>
+      </div>
+      <div>
+        <div class="gauge" aria-hidden="true"><b id="needle" style="left:0"></b></div>
+        <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+        <p class="note" style="margin:16px 0 0" id="inputs"></p>
+      </div>
+    </div>
+    <h3 class="sh">Clinical Frailty Scale levels</h3>
+    <p class="note">Hover over or tap a level to see what it looks like day to day. <span class="tag">Ranges are guesses</span></p>
+    <ol class="levels" id="ladder"></ol>
+    <p style="margin:16px 0 0"><a class="ext" href="https://www.dal.ca/sites/gmr/our-tools/clinical-frailty-scale.html" target="_blank" rel="noopener">Learn more about the Clinical Frailty Scale (Dalhousie University)</a></p>
+  </div>
+
+  <div role="tabpanel" id="pane-hm" aria-labelledby="tab-hm" hidden>
+    <div class="metrics">
+      <div class="card met">
+        <h3>Chance of a fall in the next year</h3>
+        <div class="mbig"><span id="fall">0</span>%</div>
+        <div class="meter" aria-hidden="true"><i id="fallBar"></i></div>
+        <p class="note" id="fallWhy"></p>
+      </div>
+      <div class="card met">
+        <h3>Chance of osteoporosis in the next 10 years</h3>
+        <div class="mbig"><span id="osteo">0</span>%</div>
+        <div class="meter" aria-hidden="true"><i id="osteoBar"></i></div>
+        <p class="note" id="osteoWhy"></p>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 8px">Factors behind these numbers</h3>
+      <ul class="factors" id="factors"></ul>
+      <h3 style="margin:18px 0 8px">Other long-term conditions you listed</h3>
+      <div id="comorb"></div>
+    </div>
+    <p class="note"><span class="tag">Placeholder models</span> Fall and osteoporosis estimates use sample formulas until they are fitted to study data.</p>
+  </div>
+
   <div class="card" style="margin-top:22px">
-    <p style="margin:0"><strong>This is not a diagnosis.</strong> Share this result with your doctor or nurse, who can talk through what it means for you.</p>
-    <p class="note" style="margin:10px 0 0">Sample calculation: risk = 1 / (1 + e<sup>−z</sup>), where z = −5.5 + 0.2 × chair time in seconds + 10 × frailty index (0 to 1, from the health questions). If the chair test is skipped, z = −3.4 + 10 × frailty index. Placeholder weights.</p>
+    <p style="margin:0"><strong>This is not a diagnosis.</strong> Share these results with your doctor or nurse, who can talk through what they mean for you.</p>
+    <details class="calcd"><summary>How these are calculated (sample formulas)</summary>
+      <p class="note">Each result is 1 / (1 + e<sup>−z</sup>). FI is the frailty index (0 to 1) from the health questions; T is chair time in seconds; C is the number of other conditions listed.</p>
+      <ul class="note">
+        <li>Frailty: z = −5.5 + 0.2 × T + 10 × FI. If the chair test is skipped, z = −3.4 + 10 × FI.</li>
+        <li>Fall in 1 year: z = −1.9 + 0.04 × (age − 65) + 0.08 × (T − 11) + 4 × FI + 0.15 × C. If skipped, the chair term is +1.0.</li>
+        <li>Osteoporosis in 10 years: z = −2.2 + 0.07 × (age − 60) − 0.08 × (BMI − 25) + 2 × FI + 0.1 × C, minus 1.2 for men. BMI is taken as 25 if height or weight is missing.</li>
+      </ul>
+    </details>
   </div>
   <div class="row"><button class="btn" data-go="landing" id="again">Start over</button></div>
 </section>
@@ -230,7 +292,16 @@ const SRH=[["Excellent",0],["Very good",0],["Good",0.25],["Fair",0.75],["Poor",1
 const MEM=[["Excellent",0],["Very good",0],["Good",0],["Fair",0.5],["Poor",1]];
 const N_ITEMS=GROUPS.reduce((n,g)=>n+g[1].length,0)+3; // + self-rated health, memory, BMI
 // Probability bands to Clinical Frailty Scale words. THRESHOLDS ARE GUESSES.
-const CFS=[[0,5,"Very fit","Robust, active, among the fittest for their age"],[5,12,"Fit","No active disease symptoms, active now and then"],[12,25,"Managing well","Medical problems well controlled"],[25,40,"Living with very mild frailty","Not dependent, but symptoms limit activities"],[40,55,"Living with mild frailty","Needs help with finances, transport, heavy housework"],[55,70,"Living with moderate frailty","Needs help outside the home and with bathing"],[70,82,"Living with severe frailty","Dependent for personal care, stable"],[82,92,"Living with very severe frailty","Fully dependent, approaching end of life"],[92,100,"Terminally ill","Life expectancy under 6 months"]];
+const CFS=[
+ [0,5,"Very fit","Robust, active and energetic","Exercises regularly and is among the fittest for their age."],
+ [5,12,"Fit","No active disease symptoms","Less fit than the very fit group, but has no symptoms of active disease. Often active now and then, for example in certain seasons."],
+ [12,25,"Managing well","Health problems well controlled","Medical problems are well controlled, though symptoms may show up at times. Usually not regularly active beyond routine walking."],
+ [25,40,"Living with very mild frailty","Not dependent, but slowing down","Still independent day to day, but symptoms often limit activities. Commonly feels slowed up or tired during the day."],
+ [40,55,"Living with mild frailty","Needs help with bigger tasks","Clearly slower, and needs help with things like finances, transport, heavy housework, shopping or walking outside alone, and sometimes meals and medications."],
+ [55,70,"Living with moderate frailty","Needs help outside and with bathing","Needs help with all outside activities and with keeping house. Often has trouble with stairs, needs help bathing and may need some help dressing."],
+ [70,82,"Living with severe frailty","Dependent for personal care","Fully dependent on others for personal care, for physical or cognitive reasons, but otherwise stable."],
+ [82,92,"Living with very severe frailty","Fully dependent, nearing end of life","Fully dependent for personal care and approaching the end of life. Could often not recover even from a minor illness."],
+ [92,100,"Terminally ill","Life expectancy under 6 months","Approaching the end of life with a life expectancy under six months, without otherwise living with severe frailty."]];
 const S={time:null,ans:{},sex:"female"};
 
 function show(id){
@@ -267,18 +338,40 @@ syncSurvey();
 $("#seeRes").onclick=()=>show("results");
 
 // ---------- results ----------
+const sig=z=>Math.round(100/(1+Math.exp(-z)));
+const esc=t=>t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 function renderResults(){
   const d=deficits().filter(x=>x!==undefined), fi=d.reduce((a,b)=>a+b,0)/d.length;
-  // Placeholder: with the chair test skipped, the time term is replaced by its value at a typical time (10.5 s).
-  const z=S.skip?-3.4+10*fi:-5.5+0.2*S.time+10*fi, p=Math.round(100/(1+Math.exp(-z)));
+  const age=num("#age")??65, h=num("#ht"), w=num("#wt"), bmi=h&&w?w/((h/100)**2):null;
+  const conds=$("#other").value.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean), C=conds.length;
+  // Placeholder models (see "How these are calculated").
+  const p=sig(S.skip?-3.4+10*fi:-5.5+0.2*S.time+10*fi);
+  const fall=sig(-1.9+0.04*(age-65)+(S.skip?1:0.08*(S.time-11))+4*fi+0.15*C);
+  const osteo=sig(-2.2+0.07*(age-60)-0.08*((bmi??25)-25)+2*fi+0.1*C-(S.sex==="male"?1.2:0));
   const b=CFS.find(c=>p>=c[0]&&p<(c[1]===100?101:c[1]));
   $("#pct").textContent=p;$("#band").textContent=b[2];
   let pc="";
-  if(!S.skip)try{const r=FrailtyCalc.assess({sex:S.sex,age:num("#age"),ftsstSeconds:S.time});const t=r.tests&&r.tests.ftsst;if(t&&t.available)pc=` That is the ${Math.round(t.percentile)}th percentile for ${S.sex==="female"?"women":"men"} aged ${t.ageGroup} (ELSA).`}catch(e){}
+  if(!S.skip)try{const r=FrailtyCalc.assess({sex:S.sex,age,ftsstSeconds:S.time});const t=r.tests&&r.tests.ftsst;if(t&&t.available)pc=` That is the ${Math.round(t.percentile)}th percentile for ${S.sex==="female"?"women":"men"} aged ${t.ageGroup} (ELSA).`}catch(e){}
   $("#inputs").textContent=(S.skip?"Chair test: skipped, so this estimate uses the health questions only.":`Chair test: ${S.time.toFixed(1)} seconds for five stands.${pc}`)+` Frailty index: ${fi.toFixed(2)} from ${d.length} health items.`;
-  $("#ladder").innerHTML=CFS.map(c=>`<li class="${c===b?"on":""}"><div>${c[2]}<em>${c[3]}</em></div><span>${c[0]}–${c[1]}%</span></li>`).join("");
-  $("#needle").style.left="0%";requestAnimationFrame(()=>requestAnimationFrame(()=>$("#needle").style.left=p+"%"));
+  $("#ladder").innerHTML=CFS.map((c,i)=>`<li><button type="button" class="lvl${c===b?" on open":""}" aria-expanded="${c===b}" aria-controls="lv${i}"><span>${c[2]}${c===b?'<span class="you">You</span>':""}<br><span style="font-size:16px;font-weight:400;opacity:.85">${c[3]}</span></span><span class="rng">${c[0]}–${c[1]}%</span><span class="more" id="lv${i}"><span>${c[4]}</span></span></button></li>`).join("");
+  $("#fall").textContent=fall;$("#osteo").textContent=osteo;
+  $("#fallWhy").textContent=`About ${Math.round(fall/10)} in 10 people with similar answers may have a fall in the next 12 months.`;
+  $("#osteoWhy").textContent=`About ${Math.round(osteo/10)} in 10 people with similar answers may develop osteoporosis within 10 years.`;
+  const f=[`Age ${age}, ${S.sex}`,S.skip?"Chair test: skipped (unable to stand or sit unaided)":`Chair test: ${S.time.toFixed(1)} seconds`,`Frailty index: ${fi.toFixed(2)}`,bmi?`BMI: ${bmi.toFixed(1)}`:"BMI: not given (height or weight missing)",`Other long-term conditions: ${C}`];
+  $("#factors").innerHTML=f.map(t=>`<li>${esc(t)}</li>`).join("");
+  $("#comorb").innerHTML=C?`<div class="chips">${conds.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:'<p class="note" style="margin:0">None listed.</p>';
+  $("#needle").style.left="0%";$("#fallBar").style.width=$("#osteoBar").style.width="0%";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{$("#needle").style.left=p+"%";$("#fallBar").style.width=fall+"%";$("#osteoBar").style.width=osteo+"%"}));
 }
+// level buttons: expand on hover, focus or tap
+const setOpen=(btn,on)=>{btn.classList.toggle("open",on);btn.setAttribute("aria-expanded",on)};
+$("#ladder").addEventListener("mouseover",e=>{const b=e.target.closest(".lvl");if(b)setOpen(b,true)});
+$("#ladder").addEventListener("mouseout",e=>{const b=e.target.closest(".lvl");if(b&&!b.contains(e.relatedTarget)&&!b.classList.contains("on")&&!b.dataset.pinned)setOpen(b,false)});
+$("#ladder").addEventListener("click",e=>{const b=e.target.closest(".lvl");if(!b)return;const on=!b.dataset.pinned;if(on)b.dataset.pinned="1";else delete b.dataset.pinned;setOpen(b,on||b.classList.contains("on"))});
+// tabs
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function pick(t){for(const x of tabs){const on=x===t;x.setAttribute("aria-selected",on);x.tabIndex=on?0:-1;$("#"+x.getAttribute("aria-controls")).hidden=!on}}
+tabs.forEach((t,i)=>{t.addEventListener("click",()=>pick(t));t.addEventListener("keydown",e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){const n=tabs[(i+k+tabs.length)%tabs.length];pick(n);n.focus()}})});
 
 // ---------- chair test ----------
 const T={mode:null,stream:null,lm:null,raf:0,t0:0,running:false,reps:0,up:false,ang:[],last:-1,simT:0};
