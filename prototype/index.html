@@ -293,12 +293,12 @@ const GROUPS=[
  ["Mobility: do you have difficulty with…",[["block","Walking 100 metres (about one block)"],["stairs","Climbing one flight of stairs without resting"],["stoop","Stooping, kneeling or crouching"],["lift","Lifting or carrying 5 kg, like a heavy bag of groceries"],["reach","Reaching or extending your arms above shoulder level"],["chairup","Getting up from a chair after sitting for a long time"]]],
  ["Health: has a doctor ever told you that you have…",[["bp","High blood pressure"],["dm","Diabetes or high blood sugar"],["ca","Cancer (excluding minor skin cancer)"],["lung","Chronic lung disease, such as COPD"],["heart","Heart disease, such as heart attack or heart failure"],["stroke","Stroke"],["arth","Arthritis"]]],
  ["How you feel: in the past week, did you…",[["dep","Feel depressed much of the time"],["sleep","Have restless sleep much of the time"],["lonely","Feel lonely much of the time"]]]];
-// 7-point scale requested by the team. Deficit scores keep the 5-point mapping's anchors
-// (Excellent/Very good = 0, Poor = 1) and spread the new middle labels between them.
-const SRH=[["Excellent",0],["Great",0],["Good",0.25],["Fair",0.5],["So-so",0.75],["Poor",1],["Unhealthy",1]];
-const MEM=[["Excellent",0],["Great",0],["Good",0],["Fair",0.5],["So-so",0.75],["Poor",1],["Unhealthy",1]];
+// 5-point scale used by ELSA, HRS, NHIS and SF-36 (same scoring as the main calculator).
+const SRH=[["Excellent",0],["Very good",0],["Good",0.25],["Fair",0.75],["Poor",1]];
+const MEM=[["Excellent",0],["Very good",0],["Good",0],["Fair",0.5],["Poor",1]];
 // Published versions of these questions, shown under the survey for reference.
 const REFS=[
+ ["English Longitudinal Study of Ageing (ELSA), wave 1","Version A: “Would you say your health is…” Version B: “How is your health in general? Would you say it was…”","A: Excellent · Very good · Good · Fair · Poor. B: Very good · Good · Fair · Bad · Very bad (respondents randomly given one)","Bowling & Windsor, J Epidemiol Community Health 2008;62:81–5","https://eprints.kingston.ac.uk/17226/"],
  ["SF-36 / RAND 36-Item Health Survey, item 1","“In general, would you say your health is:”","Excellent · Very good · Good · Fair · Poor","RAND Health Care","https://www.rand.org/health-care/surveys_tools/mos/36-item-short-form/survey-instrument.html"],
  ["US National Health Interview Survey (NHIS)","“Would you say your health in general is…”","Excellent · Very good · Good · Fair · Poor","Garbarski, Schaeffer & Dykema, Qual Life Res 2015;24(6):1443–53","https://pmc.ncbi.nlm.nih.gov/articles/PMC4440847/"],
  ["European Health Interview Survey (Minimum European Health Module)","“How is your health in general?”","Very good · Good · Fair · Bad · Very bad","European Core Health Indicator 33, European Commission","https://ec.europa.eu/health/indicators/docs/echi_33.pdf"],
@@ -306,7 +306,8 @@ const REFS=[
  ["Swiss Health Survey, 2002 / 2007 / 2012 wordings","“How is your health status in general? Would you say it is…”","Very good · Good · Relatively good (2012) or Moderate (2007) · Bad · Very bad","Cullati et al., Qual Life Res 2020, doi:10.1007/s11136-020-02533-2","https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7434800/"],
  ["7-point version (research study)","“In general, would you say your physical health is:”","7 points, from 1 = Excellent to 7 = Very poor (middle points not labelled)","Callan, Kim & Matthews, Front Psychol 2015;6:1415","https://pmc.ncbi.nlm.nih.gov/articles/PMC4585190/"],
  ["EQ-5D visual analogue scale (EQ-VAS)","A 0 to 100 rating scale for health today, no spoken question","0 to 100, from worst imaginable to best imaginable health","Feng, Parkin & Devlin, Qual Life Res 2014;23:977–89","https://pmc.ncbi.nlm.nih.gov/articles/PMC4287662/"],
- ["Health and Retirement Study (HRS), memory item","“How would you rate your memory at the present time?”","Excellent · Very good · Good · Fair · Poor","HRS Cognition data description (University of Michigan)","https://hrsdata.isr.umich.edu/sites/default/files/documentation/data-descriptions/1686605147/COGIMP9220_dd.pdf"]];
+ ["Health and Retirement Study (HRS), memory item","“How would you rate your memory at the present time?”","Excellent · Very good · Good · Fair · Poor","HRS Cognition data description (University of Michigan)","https://hrsdata.isr.umich.edu/sites/default/files/documentation/data-descriptions/1686605147/COGIMP9220_dd.pdf"],
+ ["Understanding Society (UK Household Longitudinal Study), memory item","“First, how would you rate your memory at the present time? Would you say it is excellent, very good, good, fair or poor?”","Excellent · Very good · Good · Fair · Poor","Understanding Society variable documentation","https://www.understandingsociety.ac.uk/?p=235929"]];
 const N_ITEMS=GROUPS.reduce((n,g)=>n+g[1].length,0)+3; // + self-rated health, memory, BMI
 // Probability bands to Clinical Frailty Scale words. THRESHOLDS ARE GUESSES.
 const CFS=[
@@ -342,9 +343,9 @@ addEventListener("hashchange",()=>show(location.hash.slice(1)));
 // ---------- survey ----------
 const seg=(id,opts)=>`<div class="seg" role="group" data-q="${id}">`+opts.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="false">${l}</button>`).join("")+"</div>";
 $("#qs").innerHTML=GROUPS.map(([t,items])=>`<div class="grp"><h3>${t}</h3>`+items.map(([id,q])=>`<div class="q" role="group" aria-label="${q}"><span>${q}</span>${seg(id,YN)}</div>`).join("")+"</div>").join("")
- +`<div class="grp"><h3>Overall</h3><div class="q wide"><span>In general, would you say your health is…</span>${seg("srh",SRH)}</div><div class="q wide"><span>How would you rate your memory at present?</span>${seg("mem",MEM)}</div>
+ +`<div class="grp"><h3>Overall</h3><div class="q wide"><span>In general, would you say your health is…</span>${seg("srh",SRH)}</div><div class="q wide"><span>How would you rate your memory at the present time?</span>${seg("mem",MEM)}</div>
   <details class="refs"><summary>How other surveys ask these questions (for reference)</summary>
-  <p class="note">Published wordings and answer scales, for possible later changes. None of the published versions we found uses Great, So-so or Unhealthy.</p>
+  <p class="note">Published wordings and answer scales, for possible later changes. Both questions here use the 5-point Excellent to Poor scale shared by ELSA, HRS, NHIS and the SF-36, so answers can be compared with ELSA.</p>
   <ol>${REFS.map(r=>`<li><strong>${r[0]}</strong><br>${r[1]}<br><span class="opts7">${r[2]}</span><br><a href="${r[4]}" target="_blank" rel="noopener">${r[3]}</a></li>`).join("")}</ol></details></div>`;
 const num=id=>{const v=$(id).value;return v===""?undefined:Number(v)};
 function bmiDeficit(){const h=num("#ht"),w=num("#wt");if(!h||!w)return undefined;const b=w/((h/100)**2);return b<18.5||b>=30?1:b>=25?0.5:0}
