@@ -149,7 +149,7 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
   <div class="card">
     <h2 style="font-size:26px">How we calculate your result <span class="tag">Placeholder model</span></h2>
     <div class="calc"><div><strong>Chair test time</strong>seconds for five stands</div><div><strong>Health questions</strong>frailty index, 0 to 1</div><div><strong>Risk estimate</strong>Your estimated future strength and quality of life</div></div>
-    <p class="note" style="margin:14px 0 0">Both parts are combined in a statistical model that gives a probability. We then show where that probability sits on the Clinical Frailty Scale, a 9-level scale doctors use. The formula in this prototype is a sample, not the final model.</p>
+    <p class="note" style="margin:14px 0 0">Both parts are combined in a statistical model that gives a probability. Your answers about daily activities also place you on the Clinical Frailty Scale, a 9-level scale doctors use. The formula in this prototype is a sample, not the final model.</p>
   </div>
   <div class="row"><button class="btn ghost" data-go="landing">Back</button><button class="btn" data-go="camera">Continue</button></div>
 </section>
@@ -226,7 +226,7 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
       <div>
         <div class="big"><span id="pct">0</span>%</div>
         <p style="margin:6px 0 0">estimated chance of frailty</p>
-        <p style="font-size:24px;margin:10px 0 0">This is closest to <strong id="band">Managing well</strong></p>
+        <p style="font-size:24px;margin:10px 0 0">Your answers match Clinical Frailty Scale level: <strong id="band">Managing well</strong></p>
       </div>
       <div>
         <div class="gauge" aria-hidden="true"><b id="needle" style="left:0"></b></div>
@@ -235,7 +235,7 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
       </div>
     </div>
     <h3 class="sh">Clinical Frailty Scale levels</h3>
-    <p class="note">Hover over or tap a level to see what it looks like day to day. <span class="tag">Ranges are guesses</span></p>
+    <p class="note">Hover over or tap a level to see what it looks like day to day. The level comes from your answers about daily activities, following the scale's own descriptions. Levels 8 and 9 need a clinician.</p>
     <ol class="levels" id="ladder"></ol>
     <p style="margin:16px 0 0"><a class="ext" href="https://www.dal.ca/sites/gmr/our-tools/clinical-frailty-scale.html" target="_blank" rel="noopener">Learn more about the Clinical Frailty Scale (Dalhousie University)</a></p>
   </div>
@@ -268,12 +268,12 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
   <div class="card" style="margin-top:22px">
     <p style="margin:0"><strong>This is not a diagnosis.</strong> Share these results with your doctor or nurse, who can talk through what they mean for you.</p>
     <details class="calcd"><summary>How these are calculated (sample formulas)</summary>
-      <p class="note">Each result is 1 / (1 + e<sup>−z</sup>). FI is the frailty index (0 to 1) from the health questions; T is chair time in seconds.</p>
+      <p class="note">Each result is 1 / (1 + e<sup>−z</sup>), shown between 1% and 99%. FI is the frailty index (0 to 1): the health questions, plus one extra deficit for each typed condition. T is chair time in seconds. Each risk starts from a published rate for women and adds each factor once.</p>
       <ul class="note">
-        <li>Frailty: z = −5.5 + 0.2 × T + 10 × FI + conditions. If the chair test is skipped, z = −3.4 + 10 × FI + conditions.</li>
-        <li>Fall in 1 year: z = −1.9 + 0.04 × (age − 65) + 0.08 × (T − 11) + 4 × FI + conditions. If skipped, the chair term is +1.0.</li>
-        <li>Osteoporosis in 10 years: z = −2.9 + ln(1.16) × (age − 60) + ln(0.80) × (BMI − 25) + 2 × FI + conditions. Age and BMI weights from Qin 2026. BMI is taken as 25 if missing.</li>
-        <li>"Conditions" adds the natural log of each published odds, hazard or relative risk ratio that applies (see "Evidence behind the condition weights"). Conditions already among the 30 questions do not get a separate frailty weight, because the frailty index already counts them.</li>
+        <li>Frailty: z = (FI − 0.25) ÷ 0.06 + chair term. 0.25 is the published FI cut-off for frailty, so FI 0.25 gives 50%. The chair term is 0.1 × (T − 12), kept between −0.5 and +1; +1 if skipped. The 0.06 and the chair term are placeholders until fitted to your data.</li>
+        <li>Fall in 1 year: z = logit(US women's yearly fall rate for your age, 26–34%) + ln(1.02) × 100 × (FI − 0.13) + ln(2.27) if T is 15 s or more, or skipped + extra typed conditions (capped at OR 2.75).</li>
+        <li>Osteoporosis in 10 years: z = logit(US women's osteoporosis rate at your age + 10, from 13.1% at 57 to 27.1% at 74) + BMI category + conditions. BMI is left out if missing.</li>
+        <li>Conditions that are among the 30 questions are counted once, through the frailty index, and do not get a separate frailty or fall weight. Frailty condition ratios (Hanlon, Vetrano, Ogaz-González) are shown as background only, because the frailty index already counts the same conditions.</li>
         <li>Only conditions you enter are counted: a "Yes" to a health question, or a condition typed in the box. Unanswered questions and "No" answers add nothing, and nothing is assumed from age, sex or BMI. Typed entries such as "none", "no diabetes" or "mother had a stroke" are ignored.</li>
       </ul>
     </details>
@@ -312,16 +312,18 @@ const REFS=[
  ["Understanding Society (UK Household Longitudinal Study), memory item","“First, how would you rate your memory at the present time? Would you say it is excellent, very good, good, fair or poor?”","Excellent · Very good · Good · Fair · Poor","Understanding Society variable documentation","https://www.understandingsociety.ac.uk/?p=235929"]];
 const N_ITEMS=GROUPS.reduce((n,g)=>n+g[1].length,0)+3; // + self-rated health, memory, BMI
 // Probability bands to Clinical Frailty Scale words. THRESHOLDS ARE GUESSES.
+// Clinical Frailty Scale (Rockwood 2005; version 2.0, 2020). The level comes from the answers about daily activities,
+// following the CFS descriptions (as in the Theou 2021 classification tree), not from the percentage.
 const CFS=[
- [0,5,"Very fit","Robust, active and energetic","Exercises regularly and is among the fittest for their age."],
- [5,12,"Fit","No active disease symptoms","Less fit than the very fit group, but has no symptoms of active disease. Often active now and then, for example in certain seasons."],
- [12,25,"Managing well","Health problems well controlled","Medical problems are well controlled, though symptoms may show up at times. Usually not regularly active beyond routine walking."],
- [25,40,"Living with very mild frailty","Not dependent, but slowing down","Still independent day to day, but symptoms often limit activities. Commonly feels slowed up or tired during the day."],
- [40,55,"Living with mild frailty","Needs help with bigger tasks","Clearly slower, and needs help with things like finances, transport, heavy housework, shopping or walking outside alone, and sometimes meals and medications."],
- [55,70,"Living with moderate frailty","Needs help outside and with bathing","Needs help with all outside activities and with keeping house. Often has trouble with stairs, needs help bathing and may need some help dressing."],
- [70,82,"Living with severe frailty","Dependent for personal care","Fully dependent on others for personal care, for physical or cognitive reasons, but otherwise stable."],
- [82,92,"Living with very severe frailty","Fully dependent, nearing end of life","Fully dependent for personal care and approaching the end of life. Could often not recover even from a minor illness."],
- [92,100,"Terminally ill","Life expectancy under 6 months","Approaching the end of life with a life expectancy under six months, without otherwise living with severe frailty."]];
+ [1,"Very fit","Robust, active and energetic","Exercises regularly and is among the fittest for their age."],
+ [2,"Fit","No active disease symptoms","Less fit than the very fit group, but has no symptoms of active disease. Often active now and then, for example in certain seasons."],
+ [3,"Managing well","Health problems well controlled","Medical problems are well controlled, though symptoms may show up at times. Usually not regularly active beyond routine walking."],
+ [4,"Living with very mild frailty","Not dependent, but slowing down","Still independent day to day, but symptoms often limit activities. Commonly feels slowed up or tired during the day."],
+ [5,"Living with mild frailty","Needs help with bigger tasks","Clearly slower, and needs help with things like finances, transport, heavy housework, shopping or walking outside alone, and sometimes meals and medications."],
+ [6,"Living with moderate frailty","Needs help outside and with bathing","Needs help with all outside activities and with keeping house. Often has trouble with stairs, needs help bathing and may need some help dressing."],
+ [7,"Living with severe frailty","Dependent for personal care","Fully dependent on others for personal care, for physical or cognitive reasons, but otherwise stable."],
+ [8,"Living with very severe frailty","Fully dependent, nearing end of life","Fully dependent for personal care and approaching the end of life. Could often not recover even from a minor illness."],
+ [9,"Terminally ill","Life expectancy under 6 months","Approaching the end of life with a life expectancy under six months, without otherwise living with severe frailty."]];
 const S={time:null,ans:{}}; // HERizon is for women: female norms are used throughout
 
 function show(id){
@@ -386,14 +388,6 @@ const CONDS=[
  ["cfs","Chronic fatigue syndrome",/chronic fatigue|myalgic|\bcfs\b|\bme\/cfs\b/i,null,{fr:L(12.9)},[]],
  ["ctd","Connective tissue disease",/lupus|\bsle\b|scleroderma|sj[oö]gren|connective tissue/i,null,{fr:L(5.4)},[]],
  ["obese","Obesity",/obes/i,null,{},["obese"]]];
-// Frailty: multimorbidity configurations (Ogaz-González 2026, pre-frail to frail HR). Largest match is used.
-const FR_COMBOS=[["Heart and vascular (heart disease + high blood pressure)",["heart","htn"],L(2.27)],
- ["Major CVD and vascular (stroke + high blood pressure)",["stroke","htn"],L(2.02)],
- ["Metabolic (diabetes or obesity + high blood pressure)",[["dm","obese"],"htn"],L(1.80)],
- ["Vascular (high blood pressure + lung disease)",["htn","resp"],L(1.49)]];
-const FR_MULTI=L(2.27); // any 2+ conditions (Vetrano 2019 meta-analysis), used when no configuration matches
-// Falls: multimorbidity patterns (Yan 2022, top vs bottom tertile OR). Applies when 2+ conditions share a pattern; largest used.
-const FALL_PATTERNS={ms:["Mental-sensory",L(1.84)],va:["Visceral-arthritic",L(1.76)],resp:["Respiratory",L(1.48)],cm:["Cardio-metabolic",L(1.21)]};
 const FALL_OTHER=L(1.37); // each listed condition with no specific estimate (Yan 2022, one condition vs none)
 // A condition counts only if the user entered it: a "Yes" to one of the health questions, or typed in the box.
 // Unanswered questions, "No" answers and blank boxes add nothing. Typed entries that say the person does NOT
@@ -410,44 +404,64 @@ function matchConditions(){
     for(const c of m) if(!hit.has(c[0])) hit.set(c[0],{c,src:"you typed “"+t+"”"});}
   return {typed,hit,unmatched,ignored};
 }
+// Survey items that are chronic conditions (already counted in the frailty index)
+const SURVEY_CONDS=new Set(CONDS.filter(c=>c[3]).map(c=>c[3]));
 function conditionTerms(){
-  const {typed,hit,unmatched}=matchConditions(), ids=new Set(hit.keys()), tags=new Set([...hit.values()].flatMap(h=>h.c[5]));
-  const has=k=>Array.isArray(k)?k.some(has):(ids.has(k)||tags.has(k));
-  const n=hit.size+unmatched.length, notes=[];
-  // frailty: condition-specific ORs only for conditions not already among the 30 questions
-  let fr=0;for(const {c} of hit.values()) if(c[4].fr&&!c[3]){fr+=c[4].fr;notes.push(`Frailty: ${c[1]} (OR ${Math.exp(c[4].fr).toFixed(1)})`)}
-  const combo=FR_COMBOS.filter(k=>k[1].every(has)).sort((a,b)=>b[2]-a[2])[0];
-  if(combo){fr+=combo[2];notes.push(`Frailty: ${combo[0]} combination (HR ${Math.exp(combo[2]).toFixed(2)})`)}
-  else if(n>=2){fr+=FR_MULTI;notes.push(`Frailty: 2 or more long-term conditions (OR 2.27)`)}
-  // falls: condition-specific ORs, plus the strongest shared pattern, plus a generic weight for unmatched conditions
-  let fa=0;for(const {c} of hit.values()) if(c[4].fall){fa+=c[4].fall;notes.push(`Falls: ${c[1]} (OR ${Math.exp(c[4].fall).toFixed(2)})`)}
-  const pats=Object.entries(FALL_PATTERNS).filter(([k])=>[...hit.values()].filter(h=>h.c[5].includes(k)).length>=2).sort((a,b)=>b[1][1]-a[1][1]);
-  if(pats.length){fa+=pats[0][1][1];notes.push(`Falls: ${pats[0][1][0]} pattern, 2+ conditions (OR ${Math.exp(pats[0][1][1]).toFixed(2)})`)}
+  const {typed,hit,unmatched}=matchConditions(), notes=[];
+  const extra=[...hit.values()].filter(h=>!h.c[3]).map(h=>h.c);   // typed conditions that are not one of the 30 questions
+  const n=hit.size+unmatched.length;
+  // Frailty: each extra typed condition is one more deficit in the frailty index (standard FI method, Searle 2008),
+  // so condition odds ratios are NOT added on top of the index.
+  const fiExtra=extra.length+unmatched.length;
+  // Falls: survey conditions are already in the frailty index term, so only extra typed conditions add a weight
+  // (Paliwal 2017, mutually adjusted), 1.37 for each unmatched one, capped at the 3+ conditions estimate (Yan 2022: OR 2.75).
+  let fa=0;for(const c of extra) if(c[4].fall){fa+=c[4].fall;notes.push(`Falls: ${c[1]} (OR ${Math.exp(c[4].fall).toFixed(2)})`)}
   if(unmatched.length){fa+=FALL_OTHER*unmatched.length;notes.push(`Falls: ${unmatched.length} other condition${unmatched.length>1?"s":""} (OR 1.37 each)`)}
-  // osteoporosis: condition-specific ORs/RRs; no published combination effects found
+  if(fa>L(2.75)){fa=L(2.75);notes.push("Falls: condition weights capped at OR 2.75 (3 or more conditions, Yan 2022)")}
+  // Osteoporosis: condition-specific ratios (no FI term, so nothing is counted twice)
   let os=0;for(const {c} of hit.values()) if(c[4].ost){os+=c[4].ost;notes.push(`Osteoporosis: ${c[1]} (OR ${Math.exp(c[4].ost).toFixed(2)})`)}
-  return {typed,hit,unmatched,n,fr,fa,os,notes};
+  return {typed,hit,unmatched,n,fiExtra,fa,os,notes};
 }
-const sig=z=>Math.round(100/(1+Math.exp(-z)));
+// ---------- calibrated baselines (published absolute risks) ----------
+const logit=q=>Math.log(q/(1-q));
+// Falls in the past year, US women 65+ (BRFSS 2018, Moreland 2020): 65-74 25.9%, 75-84 28.5%, 85+ 33.8%; women 29.1% vs all 27.5%.
+function fallBase(age){const a=Math.min(Math.max(age,60),95);
+  const z=a<=80?logit(.259)+(logit(.285)-logit(.259))*(a-70)/10:logit(.285)+(logit(.338)-logit(.285))*(a-80)/8;
+  return z+L((.291/.709)/(.275/.725))}
+// Osteoporosis, US women (NHANES 2017-18, Sarafrazi 2021): 13.1% at 50-64, 27.1% at 65+ (taken as ages 57 and 74).
+const OST_SLOPE=(logit(.271)-logit(.131))/17;
+const ostBase=age=>logit(.271)+OST_SLOPE*(Math.min(age+10,90)-74); // chance of having osteoporosis 10 years from now
+// BMI (Taiwan Biobank, Chiu 2024, adjusted OR vs 18.5-24): underweight 2.20, 24-27 0.74, 27+ 0.69
+const bmiOst=b=>b==null?0:b<18.5?L(2.20):b<24?0:b<27?L(0.74):L(0.69);
+// Clinical Frailty Scale level from the answers (levels 8 and 9 need a clinician and are never assigned here)
+function cfsLevel(fiAns){const y=k=>S.ans[k]===1, cnt=ks=>ks.filter(y).length;
+  const adl=cnt(["dress","walkroom","bath","eat","bed","toilet"]), iadl=cnt(["meal","shop","phone","meds","money"]);
+  const mob=cnt(["block","stairs","stoop","lift","reach","chairup"]), slow=S.skip||(S.time!=null&&S.time>=15);
+  if(adl>=4)return 7; if(adl>=1||iadl>=3)return 6; if(iadl>=1)return 5;
+  if(mob>=1||slow||(S.ans.srh??0)>=.75)return 4; if(fiAns.conds>=1)return 3; return 2}
+const sig=z=>Math.min(99,Math.max(1,Math.round(100/(1+Math.exp(-z))))); // shown as 1-99%
 const esc=t=>t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 function renderResults(){
-  const d=deficits().filter(x=>x!==undefined), fi=d.reduce((a,b)=>a+b,0)/d.length;
-  const age=num("#age")??65, h=num("#ht"), w=num("#wt"), bmi=h&&w?w/((h/100)**2):null;
   const K=conditionTerms();
-  // Placeholder models (see "How these are calculated"); condition terms come from published estimates.
-  const p=sig((S.skip?-3.4+10*fi:-5.5+0.2*S.time+10*fi)+K.fr);
-  const fall=sig(-1.9+0.04*(age-65)+(S.skip?1:0.08*(S.time-11))+4*fi+K.fa);
-  const osteo=sig(-2.9+L(1.16)*(age-60)+L(0.80)*((bmi??25)-25)+2*fi+K.os);
-  const b=CFS.find(c=>p>=c[0]&&p<(c[1]===100?101:c[1]));
-  $("#pct").textContent=p;$("#band").textContent=b[2];
+  const d=deficits().filter(x=>x!==undefined), fi=(d.reduce((a,b)=>a+b,0)+K.fiExtra)/(d.length+K.fiExtra);
+  const age=num("#age")??65, h=num("#ht"), w=num("#wt"), bmi=h&&w?w/((h/100)**2):null;
+  const slow=S.skip||S.time>=15;
+  // Frailty: centred on the published FI cut-off for frailty (0.25; Song 2010). Slope and chair term are placeholders until fitted.
+  const p=sig((fi-0.25)/0.06+(S.skip?1:Math.min(1,Math.max(-0.5,0.1*(S.time-12)))));
+  // Falls: US women baseline by age + frailty index (GLOW women, OR 1.02 per 0.01 above 0.13) + chair test 15 s or more / skipped (OR 2.27, Buatois 2008)
+  const fall=sig(fallBase(age)+L(1.02)*100*(fi-0.13)+(slow?L(2.27):0)+K.fa);
+  // Osteoporosis: NHANES prevalence at age + 10 + BMI category + conditions
+  const osteo=sig(ostBase(age)+bmiOst(bmi)+K.os);
+  const lvl=cfsLevel({conds:K.n}), b=CFS[lvl-1];
+  $("#pct").textContent=p;$("#band").textContent=b[1];
   let pc="";
   if(!S.skip)try{const r=FrailtyCalc.assess({sex:"female",age,ftsstSeconds:S.time});const t=r.tests&&r.tests.ftsst;if(t&&t.available)pc=` That is the ${Math.round(t.percentile)}th percentile for women aged ${t.ageGroup} (ELSA).`}catch(e){}
   $("#inputs").textContent=(S.skip?"Chair test: skipped, so this estimate uses the health questions only.":`Chair test: ${S.time.toFixed(1)} seconds for five stands.${pc}`)+` Frailty index: ${fi.toFixed(2)} from ${d.length} health items.`;
-  $("#ladder").innerHTML=CFS.map((c,i)=>`<li><button type="button" class="lvl${c===b?" on open":""}" aria-expanded="${c===b}" aria-controls="lv${i}"><span>${c[2]}${c===b?'<span class="you">You</span>':""}<br><span style="font-size:16px;font-weight:400;opacity:.85">${c[3]}</span></span><span class="rng">${c[0]}–${c[1]}%</span><span class="more" id="lv${i}"><span>${c[4]}</span></span></button></li>`).join("");
+  $("#ladder").innerHTML=CFS.map((c,i)=>`<li><button type="button" class="lvl${c===b?" on open":""}" aria-expanded="${c===b}" aria-controls="lv${i}"><span>${c[1]}${c===b?'<span class="you">You</span>':""}<br><span style="font-size:16px;font-weight:400;opacity:.85">${c[2]}</span></span><span class="rng">Level ${c[0]}</span><span class="more" id="lv${i}"><span>${c[3]}${c[0]>=8?" <em>Assessed by a clinician; this tool does not assign this level.</em>":""}</span></span></button></li>`).join("");
   $("#fall").textContent=fall;$("#osteo").textContent=osteo;
   $("#fallWhy").textContent=`About ${Math.round(fall/10)} in 10 people with similar answers may have a fall in the next 12 months.`;
   $("#osteoWhy").textContent=`About ${Math.round(osteo/10)} in 10 people with similar answers may develop osteoporosis within 10 years.`;
-  const f=[`Age ${age}`,S.skip?"Chair test: skipped (unable to stand or sit unaided)":`Chair test: ${S.time.toFixed(1)} seconds`,`Frailty index: ${fi.toFixed(2)}`,bmi?`BMI: ${bmi.toFixed(1)}`:"BMI: not given (height or weight missing)",`Long-term conditions counted: ${K.n}`,...K.notes];
+  const f=[`Age ${age}`,S.skip?"Chair test: skipped (unable to stand or sit unaided)":`Chair test: ${S.time.toFixed(1)} seconds`,`Frailty index: ${fi.toFixed(2)}`,`Clinical Frailty Scale level ${lvl} (from daily-activity answers)`,bmi?`BMI: ${bmi.toFixed(1)}`:"BMI: not given (height or weight missing)",`Long-term conditions counted: ${K.n}`,...K.notes];
   $("#factors").innerHTML=f.map(t=>`<li>${esc(t)}</li>`).join("");
   const chips=[...K.hit.values()].map(h=>`<span title="From ${esc(h.src)}">${esc(h.c[1])}</span>`).concat(K.unmatched.map(t=>`<span class="un" title="No specific published estimate; a general weight is used">${esc(t)}</span>`));
   $("#comorb").innerHTML=chips.length?`<div class="chips">${chips.join("")}</div>${K.unmatched.length?'<p class="note" style="margin:8px 0 0">Outlined conditions were not matched to a specific study, so a general weight is used.</p>':""}`:'<p class="note" style="margin:0">None listed.</p>';
@@ -461,12 +475,18 @@ const EVID=[
  ["Frailty","Any multimorbidity (2+ conditions)","Pooled OR 2.27 (1.97–2.62); 72% of frail people are multimorbid, 16% of multimorbid people are frail","Vetrano et al., J Gerontol A 2019 (systematic review and meta-analysis)","https://pubmed.ncbi.nlm.nih.gov/29726918/"],
  ["Frailty","Combinations (pre-frail → frail)","Heart and vascular HR 2.27 · major CVD and vascular 2.02 · metabolic 1.80 · vascular 1.49","Ogaz-González et al., BMC Med 2026;24:72","https://pmc.ncbi.nlm.nih.gov/articles/PMC12874834/"],
  ["Falls","Specific conditions (mutually adjusted, age 65+)","Depression OR 2.26 · stroke 1.61 · arthritis 1.61 · diabetes 1.32 · kidney disease 1.27 · asthma 1.22 · angina 1.17 · cancer 1.13","Paliwal et al., Biomed Res Int 2017:5146378 (BRFSS)","https://pmc.ncbi.nlm.nih.gov/articles/PMC5387801/"],
- ["Falls","Number of conditions and combinations","1 condition OR 1.37 · 2: 1.80 · 3+: 2.75. Patterns (top vs bottom tertile): mental-sensory 1.84 · visceral-arthritic 1.76 · respiratory 1.48 · cardio-metabolic 1.21","Yan et al., BMC Public Health 2022 (CHARLS)","https://pmc.ncbi.nlm.nih.gov/articles/PMC9508710/"],
- ["Osteoporosis","Postmenopausal risk factors","Diabetes OR 2.24 · age OR 1.16 per year · BMI OR 0.80 per unit · hypertension 1.25 (not significant)","Qin et al., Front Endocrinol 2026;17:1950298 (meta-analysis)","https://pmc.ncbi.nlm.nih.gov/articles/PMC13658067/"],
+ ["Falls","Number of conditions and combinations","1 condition OR 1.37 · 2: 1.80 · 3+: 2.75. Patterns (top vs bottom tertile): mental-sensory 1.84 · visceral-arthritic 1.76 · respiratory 1.48 · cardio-metabolic 1.21. Used: 1.37 per typed condition with no specific estimate, capped at 2.75; pattern weights are not added, because the frailty index already counts these conditions","Yan et al., BMC Public Health 2022 (CHARLS)","https://pmc.ncbi.nlm.nih.gov/articles/PMC9508710/"],
+ ["Osteoporosis","Postmenopausal risk factors","Diabetes OR 2.24 (used) · age OR 1.16 per year and BMI OR 0.80 per unit (no longer used: compounded over many years they overstated risk, so age now comes from NHANES rates and BMI from categories) · hypertension 1.25 (not significant)","Qin et al., Front Endocrinol 2026;17:1950298 (meta-analysis)","https://pmc.ncbi.nlm.nih.gov/articles/PMC13658067/"],
  ["Osteoporosis","Rheumatoid arthritis","Fracture RR 1.99 in women (overall 2.25; hip 2.41; vertebral 2.93). Used here as a stand-in for osteoporosis risk","Xue et al., Medicine 2017;96:e6983 (meta-analysis)","https://pmc.ncbi.nlm.nih.gov/articles/PMC6393106/"],
  ["Osteoporosis","COPD","Osteoporosis 2–5 times more common than in age-matched controls; pooled prevalence 38%. Lower bound (2.0) used","Li et al., Clin Respir J 2022;16:487–96 (review)","https://pmc.ncbi.nlm.nih.gov/articles/PMC9329018/"],
+ ["Baseline","Falls in the past year, US adults 65+","Women 29.1% · ages 65–74 25.9% · 75–84 28.5% · 85+ 33.8%","Moreland et al., MMWR 2020;69:875–81 (BRFSS 2018)","https://pmc.ncbi.nlm.nih.gov/articles/PMC7732363/"],
+ ["Falls","Frailty index, women","OR 1.02 per 0.01 FI, fully adjusted (GLOW, 3,985 women 55+)","Li et al., BMC Musculoskelet Disord 2014;15:185","https://pmc.ncbi.nlm.nih.gov/articles/PMC4046442/"],
+ ["Falls","Chair test 15 s or more","15 s best cut-off for recurrent falls: sensitivity 55%, specificity 65% (diagnostic OR 2.27)","Buatois et al., J Am Geriatr Soc 2008;56:1575–7","https://pubmed.ncbi.nlm.nih.gov/18808608/"],
+ ["Frailty","Frailty index cut-offs","Robust ≤0.08 · pre-frail 0.08–0.25 · frail ≥0.25. SHARE women and men 70–79: 19% frail","Romero-Ortuno, Eur Geriatr Med 2013 (citing Song et al. 2010)","https://pmc.ncbi.nlm.nih.gov/articles/PMC3873779/"],
+ ["Baseline","Osteoporosis, US women","50–64: 13.1% · 65+: 27.1%","Sarafrazi et al., NCHS Data Brief 405, 2021 (NHANES 2017–18)","https://www.cdc.gov/nchs/products/databriefs/db405.htm"],
+ ["Osteoporosis","Body mass index","Underweight (<18.5) OR 2.20 · 24–27 OR 0.74 · 27+ OR 0.69, vs 18.5–24 (119,009 adults)","Chiu et al., Sci Rep 2024;14:8509 (Taiwan Biobank)","https://pmc.ncbi.nlm.nih.gov/articles/PMC11009266/"],
  ["Osteoporosis","Combinations","No published combination effects found. 2+ comorbidities were not linked to lower bone density in one cohort (OR 5.10, CI 0.16–161)","Leal-Vega et al., Arch Osteoporos 2025","https://pmc.ncbi.nlm.nih.gov/articles/PMC12417292/"]];
-$("#evidBody").innerHTML=`<p class="note">Published effect sizes used as condition weights. Ratios from different study designs are mixed, so treat the results as rough until the model is fitted to your data.</p><ol>${EVID.map(r=>`<li><strong>${r[0]}: ${r[1]}</strong><br>${r[2]}<br><a href="${r[4]}" target="_blank" rel="noopener">${r[3]}</a></li>`).join("")}</ol>`;
+$("#evidBody").innerHTML=`<p class="note">Published rates and effect sizes behind each result. Frailty condition ratios are background only, because the frailty index already counts those conditions. Ratios from different study designs are mixed, so treat the results as rough until the model is fitted to your data.</p><ol>${EVID.map(r=>`<li><strong>${r[0]}: ${r[1]}</strong><br>${r[2]}<br><a href="${r[4]}" target="_blank" rel="noopener">${r[3]}</a></li>`).join("")}</ol>`;
 // live feedback under the conditions box
 function showRecog(){const {typed,hit,unmatched,ignored}=matchConditions();const typedHits=[...hit.values()].filter(h=>h.src!=="health questions").map(h=>h.c[1]);
   $("#recog").textContent=[typedHits.length?`Recognised: ${typedHits.join(", ")}.`:"",unmatched.length?`Not matched to a specific study: ${unmatched.join(", ")}.`:"",ignored.length?`Not counted (no condition, or about someone else): ${ignored.join(", ")}.`:""].filter(Boolean).join(" ")}
