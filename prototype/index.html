@@ -276,6 +276,7 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
         <li>Fall in 1 year: z = −1.9 + 0.04 × (age − 65) + 0.08 × (T − 11) + 4 × FI + conditions. If skipped, the chair term is +1.0.</li>
         <li>Osteoporosis in 10 years: z = −2.9 + ln(1.16) × (age − 60) + ln(0.80) × (BMI − 25) + 2 × FI + conditions, minus 1.2 for men. Age and BMI weights from Qin 2026. BMI is taken as 25 if missing.</li>
         <li>"Conditions" adds the natural log of each published odds, hazard or relative risk ratio that applies (see "Evidence behind the condition weights"). Conditions already among the 30 questions do not get a separate frailty weight, because the frailty index already counts them.</li>
+        <li>Only conditions you enter are counted: a "Yes" to a health question, or a condition typed in the box. Unanswered questions and "No" answers add nothing, and nothing is assumed from age, sex or BMI. Typed entries such as "none", "no diabetes" or "mother had a stroke" are ignored.</li>
       </ul>
     </details>
   </div>
@@ -376,7 +377,7 @@ const CONDS=[
  ["asthma","Asthma",/asthma/i,null,{fall:L(1.22)},["resp"]],
  ["arth","Arthritis",/(?<!rheumatoid )(osteo)?arthritis/i,"arth",{fall:L(1.61)},["va"]],
  ["ra","Rheumatoid arthritis",/rheumatoid/i,null,{fall:L(1.61),ost:L(1.99)},["va"]],
- ["ckd","Kidney disease",/kidney|renal|\bckd\b/i,null,{fall:L(1.27)},["va","kidney"]],
+ ["ckd","Kidney disease",/kidney (disease|failure|insufficiency)|renal (disease|failure|insufficiency)|\bckd\b|dialysis/i,null,{fall:L(1.27)},["va","kidney"]],
  ["liver","Liver disease",/liver|cirrho|hepatit/i,null,{},["va"]],
  ["gi","Digestive disease",/crohn|colitis|\bibd\b|\bibs\b|bowel|reflux|\bgerd\b|ulcer|c[oe]?eliac/i,null,{},["va"]],
  ["ca","Cancer",/cancer|tumou?r|lymphoma|leukemia|leukaemia|melanoma/i,"ca",{fall:L(1.13)},[]],
@@ -397,14 +398,20 @@ const FR_MULTI=L(2.27); // any 2+ conditions (Vetrano 2019 meta-analysis), used 
 // Falls: multimorbidity patterns (Yan 2022, top vs bottom tertile OR). Applies when 2+ conditions share a pattern; largest used.
 const FALL_PATTERNS={ms:["Mental-sensory",L(1.84)],va:["Visceral-arthritic",L(1.76)],resp:["Respiratory",L(1.48)],cm:["Cardio-metabolic",L(1.21)]};
 const FALL_OTHER=L(1.37); // each listed condition with no specific estimate (Yan 2022, one condition vs none)
+// A condition counts only if the user entered it: a "Yes" to one of the health questions, or typed in the box.
+// Unanswered questions, "No" answers and blank boxes add nothing. Typed entries that say the person does NOT
+// have a condition ("none", "no diabetes"), or that are about someone else ("mother had a stroke"), are ignored.
+const NOT_A_CONDITION=/^(none|nil|nothing|n\/?a|na|no|nope|not applicable|unknown|don'?t know|not sure|-+|\.+|\?+)\.?$|^(no|not|never|without|denies|free of|negative for)\b|\b(family history|mother|father|mum|mom|dad|sister|brother|parent|grandm|grandf|husband|wife|partner)\b/i;
 function matchConditions(){
-  const typed=$("#other").value.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean);
+  const entries=$("#other").value.split(/[,;\n]+/).map(t=>t.trim()).filter(Boolean);
+  const ignored=entries.filter(t=>NOT_A_CONDITION.test(t));
+  const typed=[...new Map(entries.filter(t=>!ignored.includes(t)).map(t=>[t.toLowerCase(),t])).values()]; // drop repeats
   const hit=new Map(), unmatched=[];
   for(const c of CONDS) if(c[3]&&S.ans[c[3]]===1) hit.set(c[0],{c,src:"health questions"});
   for(const t of typed){const m=CONDS.filter(c=>c[2].test(t)&&!(c[0]==="arth"&&/rheumatoid/i.test(t)));
     if(!m.length){unmatched.push(t);continue}
     for(const c of m) if(!hit.has(c[0])) hit.set(c[0],{c,src:"you typed “"+t+"”"});}
-  return {typed,hit,unmatched};
+  return {typed,hit,unmatched,ignored};
 }
 function conditionTerms(){
   const {typed,hit,unmatched}=matchConditions(), ids=new Set(hit.keys()), tags=new Set([...hit.values()].flatMap(h=>h.c[5]));
@@ -464,8 +471,8 @@ const EVID=[
  ["Osteoporosis","Combinations","No published combination effects found. 2+ comorbidities were not linked to lower bone density in one cohort (OR 5.10, CI 0.16–161)","Leal-Vega et al., Arch Osteoporos 2025","https://pmc.ncbi.nlm.nih.gov/articles/PMC12417292/"]];
 $("#evidBody").innerHTML=`<p class="note">Published effect sizes used as condition weights. Ratios from different study designs are mixed, so treat the results as rough until the model is fitted to your data.</p><ol>${EVID.map(r=>`<li><strong>${r[0]}: ${r[1]}</strong><br>${r[2]}<br><a href="${r[4]}" target="_blank" rel="noopener">${r[3]}</a></li>`).join("")}</ol>`;
 // live feedback under the conditions box
-function showRecog(){const {typed,hit,unmatched}=matchConditions();const typedHits=[...hit.values()].filter(h=>h.src!=="health questions").map(h=>h.c[1]);
-  $("#recog").textContent=typed.length?(typedHits.length?`Recognised: ${typedHits.join(", ")}.`:"")+(unmatched.length?` Not matched to a specific study: ${unmatched.join(", ")}.`:""):""}
+function showRecog(){const {typed,hit,unmatched,ignored}=matchConditions();const typedHits=[...hit.values()].filter(h=>h.src!=="health questions").map(h=>h.c[1]);
+  $("#recog").textContent=[typedHits.length?`Recognised: ${typedHits.join(", ")}.`:"",unmatched.length?`Not matched to a specific study: ${unmatched.join(", ")}.`:"",ignored.length?`Not counted (no condition, or about someone else): ${ignored.join(", ")}.`:""].filter(Boolean).join(" ")}
 $("#other").addEventListener("input",showRecog);
 // level buttons: expand on hover, focus or tap
 const setOpen=(btn,on)=>{btn.classList.toggle("open",on);btn.setAttribute("aria-expanded",on)};
