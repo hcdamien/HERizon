@@ -74,6 +74,7 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
 .q[hidden],.grp[hidden]{display:none!important}
 .q.wide{grid-template-columns:minmax(0,1fr)}.q.wide .seg{flex-wrap:wrap;justify-self:start}
 .seg button{white-space:nowrap}
+.q.stack .seg{flex-direction:column;align-items:stretch;justify-self:stretch;max-width:640px;width:100%}.q.stack .seg button{white-space:normal;text-align:left}.q.stack .seg button+button{border-left:0;border-top:1px solid var(--line)}
 .refs{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px}
 .refs summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center}
 .refs ol{padding-left:1.3em;font-size:17px}.refs li{margin:0 0 14px}.refs a{color:var(--plum)}.opts7{color:var(--mute)}
@@ -361,7 +362,7 @@ addEventListener("load",()=>scrollTo(0,0));
 // ---------- survey ----------
 const seg=(id,opts)=>`<div class="seg" role="group" data-q="${id}">`+opts.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="false">${l}</button>`).join("")+"</div>";
 const ITEMS=Q.flatMap(g=>g[1]);
-$("#qs").innerHTML=Q.map(([t,items])=>`<div class="grp"><h3>${t}</h3>`+items.map(([id,q,o,x])=>`<div class="q${o.length>3?" wide":""}" data-item="${id}" role="group" aria-label="${q}"><span>${q}${x&&x.opt&&!t.includes("optional")?' <em class="note">(optional)</em>':""}</span>${x&&x.lmp?'<input id="lmp" type="number" min="10" max="70" placeholder="Age" inputmode="numeric" aria-label="Exact age at last menstrual period" style="font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:6em;min-height:52px">':""}${seg(id,o)}</div>`).join("")
+$("#qs").innerHTML=Q.map(([t,items])=>`<div class="grp"><h3>${t}</h3>`+items.map(([id,q,o,x])=>`<div class="q${o.length>3||o.some(x=>x[0].length>16)?" wide":""}${o.some(x=>x[0].length>28)?" stack":""}" data-item="${id}" role="group" aria-label="${q}"><span>${q}${x&&x.opt&&!t.includes("optional")?' <em class="note">(optional)</em>':""}</span>${x&&x.lmp?'<input id="lmp" type="number" min="10" max="70" placeholder="Age" inputmode="numeric" aria-label="Exact age at last menstrual period" style="font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:6em;min-height:52px">':""}${seg(id,o)}</div>`).join("")
  +(t==="Overall health"?`<details class="refs"><summary>How other surveys ask this question (for reference)</summary><p class="note">The 5-point Excellent to Poor scale is shared by NHANES, NHATS, ELSA, HRS, NHIS and the SF-36.</p><ol>${REFS.map(r=>`<li><strong>${r[0]}</strong><br>${r[1]}<br><span class="opts7">${r[2]}</span><br><a href="${r[4]}" target="_blank" rel="noopener">${r[3]}</a></li>`).join("")}</ol></details>`:"")+"</div>").join("")
  +`<div class="grp" id="wtIntentQ" hidden><h3>Weight change</h3><div class="q" data-item="wt_intent" role="group" aria-label="Was the change intentional"><span>Was the change between your current weight and your weight a year ago intentional?</span>${seg("wt_intent",YN)}</div></div>`;
 const num=id=>{const v=$(id).value;return v===""?undefined:Number(v)};
