@@ -63,11 +63,6 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 </style>
 <section id="survey" aria-label="Health questions">
   <div class="basics">
-    <div><label>Sex</label>
-      <div class="seg" id="sex" role="group">
-        <button type="button" data-v="female" aria-pressed="true">Female</button>
-        <button type="button" data-v="male" aria-pressed="false">Male</button>
-      </div></div>
     <div><label for="age">Age</label><input id="age" type="number" min="50" max="100" value="62"></div>
     <div><label for="ht">Height (cm)</label><input id="ht" type="number" placeholder="e.g. 162"></div>
     <div><label for="wt">Weight (kg)</label><input id="wt" type="number" placeholder="e.g. 63"></div>
@@ -382,15 +377,9 @@ footer p{margin:.4rem 0;max-width:90ch}
 <script>
 {
   const $ = id => document.getElementById(id);
-  let sex = "female";
+  const sex = "female"; // HERizon is for women: female ELSA norms are used throughout
   const num = id => { const v = $(id).value; return v === "" ? undefined : Number(v); };
 
-  $("sex").addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    sex = b.dataset.v;
-    for (const x of $("sex").querySelectorAll("button")) x.setAttribute("aria-pressed", x === b);
-    render();
-  });
   $("ftr").addEventListener("input", () => { $("ft").value = Number($("ftr").value).toFixed(1); render(); });
   $("ft").addEventListener("input", () => { if ($("ft").value !== "") $("ftr").value = $("ft").value; render(); });
   for (const id of ["age", "unable", "grip", "gait", "ht", "wt"]) $(id).addEventListener("input", render);
@@ -470,7 +459,7 @@ footer p{margin:.4rem 0;max-width:90ch}
     const answered = deficits.filter(d => d !== undefined).length;
     const sumDef = deficits.filter(d => d !== undefined).reduce((a, b) => a + b, 0);
     $("qcount").textContent = `${answered} of ${N_ITEMS} answered` + (answered < N_ITEMS * 0.9 ? " · answer at least 27 for a valid score" : "");
-    $("who").textContent = `${sex === "female" ? "Woman" : "Man"}, ${age ?? "?"} years · ${answered} of ${N_ITEMS} health items answered`;
+    $("who").textContent = `Woman, ${age ?? "?"} years · ${answered} of ${N_ITEMS} health items answered`;
     const unable = $("unable").checked;
     $("ft").disabled = $("ftr").disabled = unable;
     const r = FrailtyCalc.assess({ sex, age, ftsstSeconds: unable ? "unable" : num("ft"),
@@ -487,7 +476,7 @@ footer p{margin:.4rem 0;max-width:90ch}
     } else if (t && t.available) {
       const p = t.percentile;
       $("pct").innerHTML = (t.clip === "below_P5" ? "&lt;5" : t.clip === "above_P95" ? "&gt;95" : p) + `<small>${t.clip ? "th" : ord(p)}</small>`;
-      $("lead").textContent = `Chair stand percentile, ${sex === "female" ? "women" : "men"} aged ${t.ageGroup} (n = ${t.n})`;
+      $("lead").textContent = `Chair stand percentile, women aged ${t.ageGroup} (n = ${t.n})`;
       $("pa").textContent = paText(t.physicalAge);
       const pin = $("pin"); pin.style.display = "";
       pin.style.left = ((p - 5) / 90 * 100) + "%";
