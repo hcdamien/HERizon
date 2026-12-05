@@ -341,6 +341,9 @@ const S={time:null,ans:{}}; // HERizon is for women: female norms are used throu
 // NHATS reports its oldest group as 90+, so the frailty model uses at most 90. The age box accepts up to 122,
 // the oldest verified age of any person (Jeanne Calment, 122 years 164 days; Guinness World Records).
 const AGE_MAX=122, NHANES_TOP=80, NHATS_TOP=90;
+// Multimorbidity warning sign: 5 or more of the 16 conditions (team decision 2026-12-05; the scoring sheet draft used 3,
+// which applied to 67.5% of women in the synthetic data).
+const MULTI_CUT=5;
 
 function show(id){
   if(!STEPS.some(s=>s[0]===id))id="landing";
@@ -431,7 +434,7 @@ function cfsScore(f){
   if(f.phq>=3)flags.push("Depressive symptoms (PHQ-2 of 3 or more)");
   if(a.hosp===1)flags.push("Overnight hospital stay in the past 12 months");
   if(f.bmi!=null&&f.bmi<18.5)flags.push("BMI below 18.5");
-  if(f.ncond+(a.osteoporosis===1?1:0)>=3||f.hipfx50)flags.push("3 or more chronic conditions, or hip fracture after 50");
+  if(f.ncond+(a.osteoporosis===1?1:0)>=MULTI_CUT||f.hipfx50)flags.push(`${MULTI_CUT} or more chronic conditions, or hip fracture after 50`);
   if(a.equip===1)flags.push("Needs special equipment to walk");
   if(f.wloss)flags.push("Unintentional weight loss of 10 lb or more");
   if(walk===1)flags.push("Some difficulty walking a quarter mile");
