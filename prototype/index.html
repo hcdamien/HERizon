@@ -201,7 +201,7 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
   <h2>Health questions</h2>
   <p class="note">Questions from the US National Health and Nutrition Examination Survey (NHANES), following the HERizon variable collection plan. Questions marked optional can be skipped.</p>
   <div class="basics">
-    <div><label class="lab" for="age">Age</label><input id="age" type="number" min="65" max="110" placeholder="e.g. 72" inputmode="numeric"></div>
+    <div><label class="lab" for="age">Age</label><input id="age" type="number" min="65" max="122" placeholder="e.g. 72" inputmode="numeric"></div>
     <div><label class="lab" for="ht">Height (inches)</label><input id="ht" type="number" min="48" max="84" step="0.1" placeholder="e.g. 63" inputmode="decimal"></div>
     <div><label class="lab" for="wt">Weight (pounds)</label><input id="wt" type="number" min="60" max="500" step="0.1" placeholder="e.g. 150" inputmode="decimal"></div>
     <div><label class="lab" for="wt1">Weight a year ago (pounds, optional)</label><input id="wt1" type="number" min="60" max="500" step="0.1" placeholder="e.g. 155" inputmode="decimal"></div>
@@ -334,6 +334,10 @@ const CFS=[
  [6,"Moderately frail","Help inside and outside the home","Help is needed with both instrumental and basic activities of daily living."],
  [7,"Severely frail","Dependent for personal care","Completely dependent on others for activities of daily living. (In the 2005 scale this level also includes terminal illness, which this tool cannot identify.)"]];
 const S={time:null,ans:{}}; // HERizon is for women: female norms are used throughout
+// Age caps: NHANES public files top-code age at 80, so the falls and osteoporosis models use at most 80.
+// NHATS reports its oldest group as 90+, so the frailty model uses at most 90. The age box accepts up to 122,
+// the oldest verified age of any person (Jeanne Calment, 122 years 164 days; Guinness World Records).
+const AGE_MAX=122, NHANES_TOP=80, NHATS_TOP=90;
 
 function show(id){
   if(!STEPS.some(s=>s[0]===id))id="landing";
@@ -366,9 +370,9 @@ function sync(){
   const w0=num("#wt1"),w=num("#wt");$("#wtIntentQ").hidden=!(w0&&w&&w0!==w);
   const need=ITEMS.filter(it=>shown(it)&&!(it[3]&&it[3].opt)).map(it=>it[0]);
   const missing=need.filter(id=>S.ans[id]===undefined).length+["#age","#ht","#wt"].filter(id=>num(id)===undefined).length;
-  const age=num("#age"), tooYoung=age!==undefined&&age<65;
-  $("#qcount").textContent=tooYoung?"HERizon is for women aged 65 and over.":missing?`${missing} question${missing>1?"s":""} left`:"All required questions answered";
-  $("#seeRes").disabled=!!missing||tooYoung;
+  const age=num("#age"), tooYoung=age!==undefined&&age<65, tooOld=age!==undefined&&age>AGE_MAX;
+  $("#qcount").textContent=tooYoung?"HERizon is for women aged 65 and over.":tooOld?"Please check your age: the oldest verified age is 122.":missing?`${missing} question${missing>1?"s":""} left`:"All required questions answered";
+  $("#seeRes").disabled=!!missing||tooYoung||tooOld;
 }
 const surveyDone=()=>!$("#seeRes").disabled;
 $("#qs").addEventListener("click",e=>{const b=e.target.closest(".seg button");if(!b)return;const g=b.parentElement;S.ans[g.dataset.q]=+b.dataset.v;for(const x of g.querySelectorAll("button"))x.setAttribute("aria-pressed",x===b);if(g.dataset.q==="lmp_range")$("#lmp").value="";sync()});
@@ -391,11 +395,11 @@ $("#other").addEventListener("input",showRecog);
 // ---------- fitted models (SYNTHETIC DATA: refit on real NHANES / NHATS before use) ----------
 // Logistic regressions fitted on the team's synthetic files (2026-12-05). Coefficients are log odds ratios.
 // Frailty within 10 years (Fried phenotype 3+ of 5): NHATS synthetic, women 65+, n=4,925, held-out AUC 0.78.
-const FRAIL={b0:-2.337,age10:.550,under:.631,obese:.505,phq2:.271,chair:[1.434,1.082,.829,.517,0],srh:[0,0,.399,.680,.929,1.032]};
+const FRAIL={b0:-2.331,age10:.590,under:.638,obese:.501,phq2:.271,chair:[1.438,1.085,.826,.513,0],srh:[0,0,.395,.678,.931,1.030]};
 // Any fall in the past 12 months: HERizon synthetic (NHANES variables), women 65+, n=3,000, held-out AUC 0.67.
-const FALL={b0:-1.944,age10:.152,under:.213,obese:.008,adl_n:.259,walk_some:.051,walk_much:.382,equip:.126,phq2:.179,memory:.059,hosp:.399,ncond:.133,osteo:.289,hipfx50:.349,wloss:.088,arthritis:.080,stroke:.075,diabetes:.136};
+const FALL={b0:-1.926,age10:.198,under:.222,obese:.004,adl_n:.260,walk_some:.054,walk_much:.395,equip:.125,phq2:.178,memory:.074,hosp:.404,ncond:.135,osteo:.293,hipfx50:.358,wloss:.088,arthritis:.078,stroke:.082,diabetes:.132};
 // Diagnosed osteoporosis: HERizon synthetic, n=3,000, held-out AUC 0.69. Evaluated at age + 10 for the 10-year view.
-const OST={b0:-1.485,age10:.446,bmi_c:-.161,hipfx50:1.198,adl_any:.217,walk_much:.247};
+const OST={b0:-1.414,age10:.650,bmi_c:-.165,hipfx50:1.210,adl_any:.222,walk_much:.286};
 const PAST_FALL_OR=3.22; // history of falls, pooled OR (Li et al., Front Med 2023, PMC9853191)
 const sigma=z=>1/(1+Math.exp(-z)), pct=q=>Math.min(99,Math.max(1,Math.round(100*q)));
 // SPPB repeated chair stand score (Guralnik 1994): 4 if 11.19 s or less, 3 to 13.69, 2 to 16.69, 1 to 60, 0 if unable
@@ -435,12 +439,12 @@ function cfsScore(f){
 function renderResults(){
   const f=features(), {a,age,bmi}=f, under=bmi!=null&&bmi<18.5, obese=bmi!=null&&bmi>=30, sc=sppb();
   // frailty within 10 years (NHATS model)
-  const zF=FRAIL.b0+FRAIL.age10*(age-75)/10+(under?FRAIL.under:0)+(obese?FRAIL.obese:0)+FRAIL.phq2*f.phq+FRAIL.chair[sc]+FRAIL.srh[a.srh];
+  const zF=FRAIL.b0+FRAIL.age10*(Math.min(age,NHATS_TOP)-75)/10+(under?FRAIL.under:0)+(obese?FRAIL.obese:0)+FRAIL.phq2*f.phq+FRAIL.chair[sc]+FRAIL.srh[a.srh];
   const p=pct(sigma(zF));
   // falls (HERizon model): the model predicts the yearly fall rate for people like you; your own fall history then
   // splits that rate, using the published OR for a past fall, so the average stays the same.
   const walkMuch=[2,3,4].includes(f.walk);
-  const zA=FALL.b0+FALL.age10*(age-75)/10+(under?FALL.under:0)+(obese?FALL.obese:0)+FALL.adl_n*f.adl.filter(x=>x>=1).length
+  const zA=FALL.b0+FALL.age10*(Math.min(age,NHANES_TOP)-75)/10+(under?FALL.under:0)+(obese?FALL.obese:0)+FALL.adl_n*f.adl.filter(x=>x>=1).length
     +(f.walk===1?FALL.walk_some:0)+(walkMuch?FALL.walk_much:0)+(a.equip===1?FALL.equip:0)+FALL.phq2*f.phq+(a.memory===1?FALL.memory:0)
     +(a.hosp===1?FALL.hosp:0)+FALL.ncond*f.ncond+(a.osteoporosis===1?FALL.osteo:0)+(f.hipfx50?FALL.hipfx50:0)+(f.wloss?FALL.wloss:0)
     +(a.arthritis===1?FALL.arthritis:0)+(a.stroke===1?FALL.stroke:0)+(a.diabetes===1?FALL.diabetes:0);
@@ -449,7 +453,7 @@ function renderResults(){
   const fall=pct(sigma(lo+(f.falls>0?Math.log(PAST_FALL_OR):0)));
   // osteoporosis (HERizon model, at age + 10)
   const hasOst=a.osteoporosis===1;
-  const zO=OST.b0+OST.age10*(Math.min(age+10,99)-75)/10+(bmi!=null?OST.bmi_c*(bmi-28)/5:0)+(f.hipfx50?OST.hipfx50:0)+(f.adl.some(x=>x>=1)?OST.adl_any:0)+(walkMuch?OST.walk_much:0);
+  const zO=OST.b0+OST.age10*(Math.min(age+10,NHANES_TOP)-75)/10+(bmi!=null?OST.bmi_c*(bmi-28)/5:0)+(f.hipfx50?OST.hipfx50:0)+(f.adl.some(x=>x>=1)?OST.adl_any:0)+(walkMuch?OST.walk_much:0);
   const osteo=pct(sigma(zO));
   const c=cfsScore(f), b=CFS[c.lvl-1];
   $("#pct").textContent=p;$("#band").textContent=b[1];
@@ -462,7 +466,7 @@ function renderResults(){
   $("#osteo").textContent=hasOst?"—":osteo;
   $("#osteoWhy").textContent=hasOst?"You told us a doctor has diagnosed osteoporosis, so this estimate does not apply. Ask your doctor about treatment and fracture prevention.":`About ${Math.round(osteo/10)} in 10 women with similar answers may be diagnosed with osteoporosis within 10 years.`;
   const adlTxt=f.adl.filter(x=>x>=1).length;
-  const fl=[`Age ${age}`,bmi?`BMI ${bmi.toFixed(1)}`:"BMI not given",S.skip?"Chair test: skipped":`Chair test: ${S.time.toFixed(1)} s (SPPB ${sc}/4)`,
+  const fl=[`Age ${age}`+(age>NHANES_TOP?` (the falls and osteoporosis models use ${NHANES_TOP}, the oldest age NHANES reports${age>NHATS_TOP?`; the frailty model uses ${NHATS_TOP}`:""})`:""),bmi?`BMI ${bmi.toFixed(1)}`:"BMI not given",S.skip?"Chair test: skipped":`Chair test: ${S.time.toFixed(1)} s (SPPB ${sc}/4)`,
     `Self-rated health: ${SRH.find(x=>x[1]===a.srh)[0]}`,`PHQ-2 mood score: ${f.phq} of 6`,`Daily activities with difficulty: ${adlTxt} of 4`,
     `Walking a quarter mile: ${a.equip===1?"needs special equipment":[...DIFF,["Do not do",4]].find(x=>x[1]===f.walk)[0].toLowerCase()}`,
     `Falls in the past 12 months: ${["none","1–2","3–4","5–9","10 or more"][f.falls]}`,`Overnight hospital stay: ${a.hosp===1?"yes":"no"}`,
@@ -479,9 +483,9 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const orList=o=>Object.entries(o).filter(([k])=>k!=="b0").map(([k,v])=>Array.isArray(v)?`${k}: ${v.map(x=>Math.exp(x).toFixed(2)).join(" / ")}`:`${k} ${Math.exp(v).toFixed(2)}`).join(" · ");
 $("#calcBody").innerHTML=`<p class="note">Each result is 1 / (1 + e<sup>−z</sup>), shown between 1% and 99%. z adds the intercept and the log odds ratio for each answer. Numbers in brackets are odds ratios.</p>
 <ul class="note">
-<li><strong>Frailty within 10 years</strong> (NHATS synthetic, 4,925 women 65+, frailty = 3 or more of 5 Fried criteria at 10 years). Intercept ${FRAIL.b0}. Age per 10 years from 75 (${Math.exp(FRAIL.age10).toFixed(2)}), BMI under 18.5 (${Math.exp(FRAIL.under).toFixed(2)}), BMI 30 or more (${Math.exp(FRAIL.obese).toFixed(2)}), PHQ-2 per point (${Math.exp(FRAIL.phq2).toFixed(2)}), SPPB chair score 0 / 1 / 2 / 3 vs 4 (${FRAIL.chair.slice(0,4).map(x=>Math.exp(x).toFixed(2)).join(" / ")}), self-rated health Very good / Good / Fair / Poor vs Excellent (${FRAIL.srh.slice(2).map(x=>Math.exp(x).toFixed(2)).join(" / ")}). Smoking was tested and left out: it is not in the survey plan and adds almost nothing (AUC 0.771 vs 0.769).</li>
-<li><strong>Fall in the next year</strong> (HERizon synthetic, 3,000 women 65+, outcome = any fall in the past 12 months). Intercept ${FALL.b0}. ${orList(FALL)}. Your own fall history then adjusts the result with the published odds ratio for a past fall (${PAST_FALL_OR}), keeping the average the same.</li>
-<li><strong>Osteoporosis within 10 years</strong> (HERizon synthetic, outcome = osteoporosis diagnosed by a doctor). Intercept ${OST.b0}. ${orList(OST)} (bmi_c is per 5 BMI units from 28). The model gives the chance of a diagnosis at your age + 10. Not shown if you already have the diagnosis.</li>
+<li><strong>Frailty within 10 years</strong> (NHATS synthetic, 4,925 women 65+, frailty = 3 or more of 5 Fried criteria at 10 years). Intercept ${FRAIL.b0}. Age per 10 years from 75, capped at 90 (${Math.exp(FRAIL.age10).toFixed(2)}), BMI under 18.5 (${Math.exp(FRAIL.under).toFixed(2)}), BMI 30 or more (${Math.exp(FRAIL.obese).toFixed(2)}), PHQ-2 per point (${Math.exp(FRAIL.phq2).toFixed(2)}), SPPB chair score 0 / 1 / 2 / 3 vs 4 (${FRAIL.chair.slice(0,4).map(x=>Math.exp(x).toFixed(2)).join(" / ")}), self-rated health Very good / Good / Fair / Poor vs Excellent (${FRAIL.srh.slice(2).map(x=>Math.exp(x).toFixed(2)).join(" / ")}). Smoking was tested and left out: it is not in the survey plan and adds almost nothing (AUC 0.771 vs 0.769).</li>
+<li><strong>Fall in the next year</strong> (HERizon synthetic, 3,000 women 65+, outcome = any fall in the past 12 months). Intercept ${FALL.b0}. ${orList(FALL)}. Age is capped at 80, the oldest age NHANES reports. Your own fall history then adjusts the result with the published odds ratio for a past fall (${PAST_FALL_OR}), keeping the average the same.</li>
+<li><strong>Osteoporosis within 10 years</strong> (HERizon synthetic, outcome = osteoporosis diagnosed by a doctor). Intercept ${OST.b0}. ${orList(OST)} (bmi_c is per 5 BMI units from 28). The model gives the chance of a diagnosis at your age + 10, capped at 80. Not shown if you already have the diagnosis.</li>
 <li><strong>Frailty scale level</strong>: the HERizon Frailty Scoring rules (draft, not validated), applied from level 7 downward. Chair stand cut points follow the SPPB (11.19 / 13.69 / 16.69 s).</li>
 <li>Only answers you give are counted. Optional questions and typed conditions do not change the numbers.</li>
 </ul>`;

@@ -12,9 +12,9 @@ All three are logistic regressions. Each was checked on a 30% held-out sample an
 
 | Result | Data and outcome | Predictors | Held-out AUC |
 |---|---|---|---|
-| Frailty within 10 years | NHATS synthetic, 4,925 women 65+; frail = 3+ of 5 Fried criteria at 10 years (42%) | Age, BMI under 18.5, BMI 30+, PHQ-2, SPPB chair score (0–4), self-rated health | 0.78 |
-| Fall in the next year | HERizon synthetic, 3,000 women 65+; any fall in the past 12 months (29%) | Age, BMI groups, ADLs with difficulty, quarter-mile walking, special equipment, PHQ-2, memory, hospital stay, condition count, osteoporosis, hip fracture after 50, unintentional weight loss, arthritis, stroke, diabetes | 0.67 |
-| Osteoporosis within 10 years | HERizon synthetic; osteoporosis diagnosed by a doctor (23%), model evaluated at age + 10 | Age, BMI (per 5 units), hip fracture after 50, any ADL difficulty, much difficulty walking | 0.69 |
+| Frailty within 10 years (age capped at 90) | NHATS synthetic, 4,925 women 65+; frail = 3+ of 5 Fried criteria at 10 years (42%) | Age, BMI under 18.5, BMI 30+, PHQ-2, SPPB chair score (0–4), self-rated health | 0.78 |
+| Fall in the next year (age capped at 80) | HERizon synthetic, 3,000 women 65+; any fall in the past 12 months (29%) | Age, BMI groups, ADLs with difficulty, quarter-mile walking, special equipment, PHQ-2, memory, hospital stay, condition count, osteoporosis, hip fracture after 50, unintentional weight loss, arthritis, stroke, diabetes | 0.67 |
+| Osteoporosis within 10 years (age capped at 80) | HERizon synthetic; osteoporosis diagnosed by a doctor (23%), model evaluated at age + 10 | Age, BMI (per 5 units), hip fracture after 50, any ADL difficulty, much difficulty walking | 0.69 |
 | Frailty scale level | HERizon Frailty Scoring rules (draft, 7-point CFS) | As in the spreadsheet | (rule-based) |
 
 The chair test's time maps to the SPPB chair score: 11.19 s or less → 4, up to 13.69 → 3, up to 16.69 → 2, up to 60 → 1, skipped → 0. A past fall is applied with the published pooled OR 3.22 (Li et al., Front Med 2023, PMC9853191). The adjustment is split so that the average yearly fall rate stays where the model puts it.
@@ -39,6 +39,9 @@ The internal checks found no inconsistencies:
 
 ### Between the files and real NHANES / NHATS
 1. **Ages over 80.** The HERizon file has 772 women over 80, with ages up to 99. Real NHANES top-codes age at 80, so a real-data model cannot use exact ages above 80.
+   - **Fixed (update):** the falls and osteoporosis models now cap age at 80 when fitting and when scoring. The frailty model caps age at 90, the oldest group in NHATS.
+   - **Age limit:** the age box accepts 65 to 122. 122 is the oldest verified age of any person: Jeanne Calment, 122 years 164 days (Guinness World Records).
+   - **Side effect:** the osteoporosis model is evaluated at age + 10, so with the cap it gives the same age term to every woman aged 70 or over. The new 10-year synthetic data should replace this approximation.
 2. **Falls.** The HERizon file has falls for every age. The variable plan notes that NHANES 2021–2023 asked about falls only at ages 20–69. A real NHANES falls model for women 65+ would therefore cover only ages 65–69. Falls for older women need another source, such as NHATS or BRFSS.
 3. **NHATS 10-year outcome has no deaths or dropouts.** 42% are frail at 10 years, including women who start at age 104. Real NHATS will lose many people to death, so the model needs a competing-risk or survivors-only definition.
 
@@ -103,7 +106,7 @@ The internal checks found no inconsistencies:
 
 | Case | Frailty (10 y) | Level | Fall (1 y) | Osteoporosis (10 y) |
 |---|---|---|---|---|
-| 66, BMI 24, chair 9 s, no conditions, very good health | 8% | 1 Very fit | 9% | 21% |
-| 70, BMI 17.8, chair skipped, unable to do 3 ADLs, equipment, PHQ-2 4, fair health, 1–2 falls, 3 conditions | 81% | 7 Severely frail | 79% | 39% |
-| 78, BMI 31, chair 14 s, 4 conditions, some difficulty walking, 15 lb unintentional loss, good health | 53% | 4 Apparently vulnerable | 23% | 27% |
+| 66, BMI 24, chair 9 s, no conditions, very good health | 8% | 1 Very fit | 9% | 23% |
+| 70, BMI 17.8, chair skipped, unable to do 3 ADLs, equipment, PHQ-2 4, fair health, 1–2 falls, 3 conditions | 81% | 7 Severely frail | 79% | 44% |
+| 78, BMI 31, chair 14 s, 4 conditions, some difficulty walking, 15 lb unintentional loss, good health | 53% | 4 Apparently vulnerable | 23% | 23% |
 | 72, osteoporosis diagnosed, chair 12 s, good health | 21% | 3 Well, treated disease | 13% | not shown (already diagnosed) |

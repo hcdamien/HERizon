@@ -24,7 +24,8 @@ def report(name,df,cols,y,seed=1):
 h=pd.read_csv(sys.argv[1]); n=pd.read_csv(sys.argv[2])
 # ---- HER features
 d=pd.DataFrame()
-d['age10']=(h.age_years-75)/10
+# NHANES public files top-code age at 80, so NHANES-based models use age capped at 80
+d['age10']=(h.age_years.clip(upper=80)-75)/10
 d['bmi_under']=(h.bmi_kg_m2<18.5).astype(int); d['bmi_obese']=(h.bmi_kg_m2>=30).astype(int)
 d['bmi_c']=(h.bmi_kg_m2-28)/5
 adl=h[['adl_walk_between_rooms','adl_get_in_out_of_bed','adl_eating','adl_dressing']]
@@ -45,7 +46,7 @@ res['falls_full']=report('FALLS full (HER)',d,F_full,fall)
 O_full=['age10','bmi_c','bmi_under','hipfx50','hrt','early_meno','arthritis','copd_emphysema_chronic_bronchitis','thyroid_problem','diabetes','weak_or_failing_kidneys','asthma','cancer','stroke','adl_any','walk_much','memory']
 res['osteo_full']=report('OSTEOPOROSIS full (HER)',d,O_full,h.osteoporosis)
 # ---- NHATS
-e=pd.DataFrame(); e['age10']=(n.age-75)/10; bmi=703*n.weight_lb/n.height_in**2
+e=pd.DataFrame(); e['age10']=(n.age.clip(upper=90)-75)/10; bmi=703*n.weight_lb/n.height_in**2  # NHATS: age capped at 90, its oldest age group
 e['bmi_under']=(bmi<18.5).astype(int); e['bmi_obese']=(bmi>=30).astype(int); e['bmi_c']=(bmi-28)/5
 e['phq2']=n.phq2_total
 for k in range(0,4): e[f'chair{k}']=(n.sppb_chair_score==k).astype(int)
