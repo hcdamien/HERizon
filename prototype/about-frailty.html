@@ -37,18 +37,19 @@
   <p>We fitted a logistic regression to NHATS women aged 65 and over (4,925 women in the synthetic file). The outcome is frailty (3 or more phenotype signs) 10 years later. On a held-out 30% of the data the model's AUC was 0.78, and predicted and observed rates agreed within 3 points in every tenth of risk.</p>
   <div class="tablewrap"><table>
     <tr><th>Your answer</th><th>Odds ratio (synthetic)</th><th>Why it is included</th></tr>
-    <tr><td>Age, per 10 years</td><td class="n">1.73</td><td>Frailty rises with age in every cohort.</td></tr>
-    <tr><td>BMI under 18.5</td><td class="n">1.88</td><td>Low weight is part of the "shrinking" sign of frailty (Fried 2001).</td></tr>
-    <tr><td>BMI 30 or more</td><td class="n">1.66</td><td>Obesity also raises frailty risk, giving a U-shaped pattern.</td></tr>
+    <tr><td>Age, per 10 years (ages over 90 count as 90)</td><td class="n">1.80</td><td>Frailty rises with age in every cohort.</td></tr>
+    <tr><td>BMI under 18.5</td><td class="n">1.89</td><td>Low weight is part of the "shrinking" sign of frailty (Fried 2001).</td></tr>
+    <tr><td>BMI 30 or more</td><td class="n">1.65</td><td>Obesity also raises frailty risk, giving a U-shaped pattern.</td></tr>
     <tr><td>PHQ-2 mood score, per point</td><td class="n">1.31</td><td>Low mood and loss of interest are linked to exhaustion and low activity.</td></tr>
-    <tr><td>SPPB chair score 3 / 2 / 1 / 0 vs 4</td><td class="n">1.68 / 2.29 / 2.95 / 4.19</td><td>Slower chair stands mean weaker legs.</td></tr>
-    <tr><td>Self-rated health Very good / Good / Fair / Poor vs Excellent</td><td class="n">1.49 / 1.97 / 2.53 / 2.81</td><td>People's own rating of their health predicts later decline.</td></tr>
+    <tr><td>SPPB chair score 3 / 2 / 1 / 0 vs 4</td><td class="n">1.67 / 2.28 / 2.96 / 4.21</td><td>Slower chair stands mean weaker legs.</td></tr>
+    <tr><td>Self-rated health Very good / Good / Fair / Poor vs Excellent</td><td class="n">1.48 / 1.97 / 2.54 / 2.80</td><td>People's own rating of their health predicts later decline.</td></tr>
   </table></div>
   <div class="why"><strong>Decisions:</strong>
     <ul>
       <li>We kept the self-rated health question (Excellent to Poor, the wording used by NHANES, NHATS, ELSA and the SF-36) because the model needs it. It is not in the NHANES variable plan, so we added it.</li>
       <li>We left out smoking. It is not in the survey plan and barely changed accuracy (AUC 0.771 with smoking, 0.769 without).</li>
       <li>We report 10-year risk because NHATS follows the same women over time, which a single survey cannot.</li>
+      <li>Age counts up to 90, the oldest age group NHATS reports. The age box accepts up to 122, the oldest verified age of any person (Jeanne Calment, 122 years 164 days; <a href="https://www.guinnessworldrecords.com/news/2024/2/oldest-person-ever-122-year-old-jeanne-calments-extraordinary-life-765016" target="_blank" rel="noopener">Guinness World Records</a>).</li>
     </ul></div>
   <p class="note">Known gaps: the synthetic file has no deaths, so 42% of women are frail at 10 years, even those who start aged over 100. The real NHATS analysis must handle people who die or leave the study.</p>
 
@@ -64,12 +65,12 @@
     <tr><td>2 Well</td><td>No conditions or warning signs, chair stand 11.20–13.69 s.</td></tr>
     <tr><td>1 Very fit</td><td>No conditions or warning signs, chair stand 11.19 s or faster.</td></tr>
   </table></div>
-  <p>Warning signs are a slow chair stand (13.7–16.69 s), a fall in the past year, a PHQ-2 score of 3 or more (Kroenke et al., 2003), an overnight hospital stay, BMI under 18.5, 3 or more chronic conditions or a hip fracture after 50, needing walking equipment, unintentional weight loss of 10 lb or more (Fried 2001), and some difficulty walking a quarter mile.</p>
+  <p>Warning signs are a slow chair stand (13.7–16.69 s), a fall in the past year, a PHQ-2 score of 3 or more (Kroenke et al., 2003), an overnight hospital stay, BMI under 18.5, 5 or more chronic conditions or a hip fracture after 50, needing walking equipment, unintentional weight loss of 10 lb or more (Fried 2001), and some difficulty walking a quarter mile.</p>
   <div class="why"><strong>Decisions and open questions:</strong>
     <ul>
       <li>The level is a score based on the Clinical Frailty Scale, not a clinical rating. A clinician makes the real judgement.</li>
       <li>Skipping the chair test counts as "unable to complete 5 chair stands", so it gives level 5 or higher. The skip button is for people who cannot stand or sit by themselves.</li>
-      <li>In the synthetic data, 67.5% of women report 3 or more of the 16 conditions, so the multimorbidity warning sign applies to most people. With a cut-off of 5 or more conditions, the share at level 4 would fall from 32% to 23%. The team still needs to choose the cut-off.</li>
+      <li>The draft rules used 3 or more conditions as a warning sign. In the synthetic data, 67.5% of women have 3 or more of the 16 conditions, so the sign applied to most people. We raised the cut-off to 5 or more, which applies to 25% of women and lowers the share at level 4 from 32% to 23%.</li>
     </ul></div>
 
   <h2>How the method has changed</h2>

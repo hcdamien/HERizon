@@ -45,4 +45,4 @@ a{color:var(--plum)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .grid3 .card{margin:0}.grid3 h3{margin-top:0;color:var(--plum)}
 .foot{border-top:1px solid var(--line);margin-top:48px;padding-top:18px}
-@media(max-width:700px){.grid3{grid-template-columns:minmax(0,1fr)}.nav{font-size:16px}.nav a{padding:8px 10px}}
+@media(max-width:700px){.grid3{grid-template-columns:minmax(0,1fr)}.nav{font-size:16px}.nav a{padding:8px 10px}.nav a+a::before{display:none}}

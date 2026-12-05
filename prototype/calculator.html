@@ -362,6 +362,9 @@ function show(id){
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
 addEventListener("hashchange",()=>show(location.hash.slice(1)));
+// The step id is also in the URL hash, so the browser jumps to that section on load; keep the page at the top instead.
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+addEventListener("load",()=>scrollTo(0,0));
 
 // ---------- survey ----------
 const seg=(id,opts)=>`<div class="seg" role="group" data-q="${id}">`+opts.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="false">${l}</button>`).join("")+"</div>";
