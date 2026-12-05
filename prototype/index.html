@@ -21,7 +21,10 @@ p{margin:0 0 1em;max-width:62ch}
 .top{background:var(--plumbg);color:#fff;padding:clamp(18px,2.6vw,32px) max(5vw,16px) clamp(16px,2vw,24px)}
 .brand{margin:0 0 12px;font-size:clamp(24px,3.4vw,36px);font-weight:800;line-height:1.05}.brand span{font-weight:400;opacity:.85;font-size:.55em;margin-left:.4em}
 .rail{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:0;padding:0;font-size:15px}
-.rail li{flex:0 0 auto;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#f6e6ec}
+.rail li{flex:0 0 auto;border-radius:999px;background:rgba(255,255,255,.14);color:#f6e6ec}
+.rail li>*{display:block;padding:6px 14px}.rail button{font:inherit;color:inherit;background:none;border:0;border-radius:999px;cursor:pointer;min-height:36px}
+.rail button:hover{background:rgba(255,255,255,.12)}.rail button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.rail li.locked{opacity:.7}
 .rail li.on{background:var(--sun);color:#2a1a10;font-weight:600}.rail li.done{color:#fff}
 .rail b{font-weight:inherit;margin-right:.35em}.rail b::after{content:" ·"}.rail .num{display:none}
 main{max-width:880px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px) 64px}
@@ -144,6 +147,10 @@ section[hidden]{display:none}
     </div>
     <p class="note" id="camMsg" role="status" style="margin:14px 0 0">Stop at any time if you feel pain, dizzy or unsteady.</p>
   </div>
+  <div class="card skip">
+    <button class="btn ghost" id="skipTest">If you cannot stand and/or sit by yourself, please skip this step</button>
+    <p class="note" style="margin:10px 0 0">You will go straight to the health questions. Your result will be based on those answers only.</p>
+  </div>
   <div class="row"><button class="btn ghost" data-go="about">Back</button></div>
 </section>
 
@@ -200,7 +207,7 @@ section[hidden]{display:none}
   <ol class="ladder" id="ladder"></ol>
   <div class="card" style="margin-top:22px">
     <p style="margin:0"><strong>This is not a diagnosis.</strong> Share this result with your doctor or nurse, who can talk through what it means for you.</p>
-    <p class="note" style="margin:10px 0 0">Sample calculation: risk = 1 / (1 + e<sup>−z</sup>), where z = −5.5 + 0.2 × chair time in seconds + 10 × frailty index (0 to 1, from the health questions). Placeholder weights.</p>
+    <p class="note" style="margin:10px 0 0">Sample calculation: risk = 1 / (1 + e<sup>−z</sup>), where z = −5.5 + 0.2 × chair time in seconds + 10 × frailty index (0 to 1, from the health questions). If the chair test is skipped, z = −3.4 + 10 × frailty index. Placeholder weights.</p>
   </div>
   <div class="row"><button class="btn" data-go="landing" id="again">Start over</button></div>
 </section>
@@ -229,10 +236,12 @@ const S={time:null,ans:{},sex:"female"};
 function show(id){
   if(!STEPS.some(s=>s[0]===id))id="landing";
   if(id==="test"&&!T.mode)id="camera";
-  if(id==="results"&&(S.time==null||answered()<27))id=S.time==null?"camera":"survey";
+  if(id==="results"&&((S.time==null&&!S.skip)||answered()<27))id=(S.time==null&&!S.skip)?"camera":"survey";
   document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==id);
   const i=STEPS.findIndex(s=>s[0]===id);
-  $("#rail").innerHTML=STEPS.map((s,k)=>`<li class="${k===i?"on":k<i?"done":""}" ${k===i?'aria-current="step"':""}><b>Step ${k+1}</b><span class="lbl">${s[1]}</span><span class="num">${k+1}</span></li>`).join("");
+  $("#rail").innerHTML=STEPS.map((s,k)=>{const inner=`<b>Step ${k+1}</b><span class="lbl">${s[1]}</span><span class="num">${k+1}</span>`;
+    const lock=s[0]==="test";
+    return `<li class="${k===i?"on":k<i?"done":""}${lock&&k!==i?" locked":""}" ${k===i?'aria-current="step"':""}>${lock?`<span title="Start the chair test from Set up">${inner}</span>`:`<button type="button" data-go="${s[0]}" aria-label="Go to step ${k+1}: ${s[1]}">${inner}</button>`}</li>`}).join("");
   if(id!=="test")stopTest();
   if(id==="test")enterTest();
   if(id==="results")renderResults();
@@ -260,12 +269,13 @@ $("#seeRes").onclick=()=>show("results");
 // ---------- results ----------
 function renderResults(){
   const d=deficits().filter(x=>x!==undefined), fi=d.reduce((a,b)=>a+b,0)/d.length;
-  const z=-5.5+0.2*S.time+10*fi, p=Math.round(100/(1+Math.exp(-z)));
+  // Placeholder: with the chair test skipped, the time term is replaced by its value at a typical time (10.5 s).
+  const z=S.skip?-3.4+10*fi:-5.5+0.2*S.time+10*fi, p=Math.round(100/(1+Math.exp(-z)));
   const b=CFS.find(c=>p>=c[0]&&p<(c[1]===100?101:c[1]));
   $("#pct").textContent=p;$("#band").textContent=b[2];
   let pc="";
-  try{const r=FrailtyCalc.assess({sex:S.sex,age:num("#age"),ftsstSeconds:S.time});const t=r.tests&&r.tests.ftsst;if(t&&t.available)pc=` That is the ${Math.round(t.percentile)}th percentile for ${S.sex==="female"?"women":"men"} aged ${t.ageGroup} (ELSA).`}catch(e){}
-  $("#inputs").textContent=`Chair test: ${S.time.toFixed(1)} seconds for five stands.${pc} Frailty index: ${fi.toFixed(2)} from ${d.length} health items.`;
+  if(!S.skip)try{const r=FrailtyCalc.assess({sex:S.sex,age:num("#age"),ftsstSeconds:S.time});const t=r.tests&&r.tests.ftsst;if(t&&t.available)pc=` That is the ${Math.round(t.percentile)}th percentile for ${S.sex==="female"?"women":"men"} aged ${t.ageGroup} (ELSA).`}catch(e){}
+  $("#inputs").textContent=(S.skip?"Chair test: skipped, so this estimate uses the health questions only.":`Chair test: ${S.time.toFixed(1)} seconds for five stands.${pc}`)+` Frailty index: ${fi.toFixed(2)} from ${d.length} health items.`;
   $("#ladder").innerHTML=CFS.map(c=>`<li class="${c===b?"on":""}"><div>${c[2]}<em>${c[3]}</em></div><span>${c[0]}–${c[1]}%</span></li>`).join("");
   $("#needle").style.left="0%";requestAnimationFrame(()=>requestAnimationFrame(()=>$("#needle").style.left=p+"%"));
 }
@@ -278,11 +288,12 @@ function drawReps(){$("#reps").innerHTML=[1,2,3,4,5].map(n=>`<i class="${n<=T.re
 
 $("#useCam").onclick=async()=>{
   $("#camMsg").textContent="Asking for camera…";
-  try{T.stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720,facingMode:"user"},audio:false});vid.srcObject=T.stream;T.mode="cam";show("test")}
+  try{T.stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720,facingMode:"user"},audio:false});vid.srcObject=T.stream;T.mode="cam";S.skip=false;show("test")}
   catch(e){$("#camMsg").textContent="The camera could not be opened here. Try a recorded video, practise without a camera, or open this page in its own browser tab."}
 };
-$("#vidFile").onchange=e=>{const f=e.target.files[0];if(!f)return;vid.srcObject=null;vid.src=URL.createObjectURL(f);vid.loop=false;T.mode="file";show("test")};
-$("#useSim").onclick=()=>{T.mode="sim";show("test")};
+$("#vidFile").onchange=e=>{const f=e.target.files[0];if(!f)return;vid.srcObject=null;vid.src=URL.createObjectURL(f);vid.loop=false;T.mode="file";S.skip=false;show("test")};
+$("#useSim").onclick=()=>{T.mode="sim";S.skip=false;show("test")};
+$("#skipTest").onclick=()=>{S.skip=true;S.time=null;show("survey")};
 
 async function loadPose(){
   if(T.lm)return T.lm;
