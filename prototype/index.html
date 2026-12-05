@@ -43,6 +43,7 @@ section[hidden]{display:none}
 #test{position:fixed;inset:0;background:#000;color:#fff;z-index:5}
 #test video,#test canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #test .demo{position:absolute;inset:0;display:grid;place-items:center;background:#1d1219}
+#test [hidden]{display:none!important}
 #test .demo svg{height:62vh;width:auto}
 .hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px max(3vw,14px);background:linear-gradient(#000c,#0000)}
 .time{font-size:clamp(64px,13vw,150px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000}
@@ -138,7 +139,7 @@ fieldset{border:0;margin:0 0 26px;padding:0}legend{font-weight:700;font-size:22p
 </section>
 
 <section id="test" data-step="4" hidden aria-label="Sit to stand test">
-  <video id="vid" playsinline muted></video>
+  <video id="vid" playsinline muted autoplay></video>
   <canvas id="cv"></canvas>
   <div class="demo" id="demo" hidden><svg viewBox="0 0 200 300" aria-hidden="true"><g id="fig" fill="none" stroke="#ff9a83" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path id="legs"/><path id="torso"/><circle id="head" r="15" fill="#ff9a83" stroke="none"/></g><rect x="30" y="170" width="80" height="10" fill="#6b4a63"/></svg></div>
   <div class="hud">
@@ -258,7 +259,8 @@ async function loadPose(){
   // model stored as base64 text so it can be served with the page
   const b64=await (await fetch(base+"pose_model.b64.txt")).text();
   const buf=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));
-  T.lm=await PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:"GPU"},runningMode:"VIDEO",numPoses:1});
+  const mk=d=>PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:"VIDEO",numPoses:1});
+  try{T.lm=await mk("GPU")}catch(e){console.warn("GPU delegate failed, using CPU",e);T.lm=await mk("CPU")}
   return T.lm;
 }
 function resetRun(){T.running=false;T.reps=0;T.up=false;T.ang=[];$("#clock").textContent="0.0";drawReps();$("#startBtn").hidden=false;$("#startBtn").textContent="Start"}
@@ -267,7 +269,7 @@ async function enterTest(){
   $("#demo").hidden=!sim;vid.hidden=cv.hidden=sim;$("#tapBtn").hidden=T.mode!=="manual";
   msg(T.mode==="file"?"Press Start to play the video":"Sit with arms crossed, then press Start");
   if(sim){stat("Practice mode: a demo figure shows how the test runs and is timed");pose(0);return}
-  if(T.mode==="cam")vid.play();
+  if(T.mode==="cam")vid.play().catch(()=>{});
   try{await loadPose();stat("Pose tracking: ready. Keep your whole body in view.");loop()}
   catch(e){T.mode="manual";$("#tapBtn").hidden=false;stat("Pose tracking could not load here, so counting is manual: tap “Count a stand” each time.");console.warn(e)}
 }
