@@ -40,16 +40,18 @@
   <h2 id="osteoporosis">Osteoporosis within 10 years</h2>
   <p>Osteoporosis weakens bones so that a minor fall can cause a fracture. In 2017–2018, 13.1% of US women aged 50–64 and 27.1% of women aged 65 and over had osteoporosis (<a href="https://www.cdc.gov/nchs/products/databriefs/db405.htm" target="_blank" rel="noopener">NCHS Data Brief 405</a>). How fast it develops depends on bone density: in the Study of Osteoporotic Fractures, 10% of women with normal bone density took about 17 years to develop osteoporosis, compared with 4.7 years for moderate and 1.1 years for advanced osteopenia (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3285114/" target="_blank" rel="noopener">Gourlay et al., NEJM 2012</a>).</p>
   <h3>How we calculate it</h3>
-  <p>A logistic regression on the synthetic NHANES-based file, predicting osteoporosis diagnosed by a doctor (AUC 0.69 on held-out data). For the 10-year view, we apply the model at your age plus 10. If you have already been diagnosed, we do not show a percentage.</p>
+  <p>A logistic regression on the synthetic NHANES-based file, predicting osteoporosis diagnosed by a doctor (AUC 0.73 on held-out data; refit on version 3 of the synthetic file). For the 10-year view, we apply the model at your age plus 10. If you have already been diagnosed, we do not show a percentage.</p>
   <div class="tablewrap"><table>
     <tr><th>Your answer</th><th>Odds ratio (synthetic)</th></tr>
-    <tr><td>Hip fracture after age 50</td><td class="n">3.35</td></tr>
-    <tr><td>Age, per 10 years (ages over 80 count as 80)</td><td class="n">1.92</td></tr>
-    <tr><td>Much difficulty walking a quarter mile, or unable</td><td class="n">1.33</td></tr>
-    <tr><td>Any difficulty with a daily activity</td><td class="n">1.25</td></tr>
-    <tr><td>BMI, per 5 units higher</td><td class="n">0.85</td></tr>
+    <tr><td>Hip fracture after age 50</td><td class="n">3.60</td></tr>
+    <tr><td>COPD, emphysema or chronic bronchitis</td><td class="n">2.79</td></tr>
+    <tr><td>Age, per 10 years (ages over 80 count as 80)</td><td class="n">1.74</td></tr>
+    <tr><td>Much difficulty walking a quarter mile, or unable</td><td class="n">1.25</td></tr>
+    <tr><td>Any difficulty with a daily activity</td><td class="n">1.20</td></tr>
+    <tr><td>Ever used female hormones</td><td class="n">0.80</td></tr>
+    <tr><td>BMI, per 5 units higher</td><td class="n">0.59</td></tr>
   </table></div>
-  <div class="why"><strong>Decision: factors left out for now.</strong> Published studies link low body weight, COPD and early menopause to osteoporosis. In the Taiwan Biobank, BMI under 18.5 had an odds ratio of 2.20 (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11009266/" target="_blank" rel="noopener">Chiu et al., Sci Rep 2024</a>). In a FRAX meta-analysis, underweight women had a hip fracture hazard ratio of 2.35 (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12487781/" target="_blank" rel="noopener">Harvey et al., JBMR 2025</a>). People with COPD have osteoporosis 2 to 5 times as often (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9329018/" target="_blank" rel="noopener">Li et al., Clin Respir J 2022</a>). The synthetic file shows none of these effects, so we left them out rather than build in the wrong direction. We will test them first on the real data.</div>
+  <div class="why"><strong>Decision: low body weight, COPD and hormone use are now in the model.</strong> Published studies link all three to bone health. In the Taiwan Biobank, BMI under 18.5 had an odds ratio of 2.20 (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11009266/" target="_blank" rel="noopener">Chiu et al., Sci Rep 2024</a>). In a FRAX meta-analysis, underweight women had a hip fracture hazard ratio of 2.35 (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12487781/" target="_blank" rel="noopener">Harvey et al., JBMR 2025</a>). People with COPD have osteoporosis 2 to 5 times as often (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9329018/" target="_blank" rel="noopener">Li et al., Clin Respir J 2022</a>). In the Women's Health Initiative trials, menopausal hormone therapy lowered fracture risk (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9568435/" target="_blank" rel="noopener">WHI hormone therapy trials, JBMR 2022</a>). The earlier synthetic file showed none of these effects, so we had left them out. Version 3 shows all three in the published direction, so the model now uses them. Early menopause still shows no effect in the synthetic file, so it stays out until we can test it on real data.</div>
   <p class="note">Known gaps: NHANES is a one-time survey, so it measures who has osteoporosis now, not who develops it. A true 10-year estimate needs follow-up data. Many women with osteoporosis have never had a scan, so diagnosed rates are lower than true rates.</p>
 
   <h2 id="conditions">Long-term conditions</h2>

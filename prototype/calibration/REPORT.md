@@ -1,10 +1,18 @@
-# Calibration on the synthetic data files (5 December 2026)
+# Calibration on the synthetic data files (5 December 2026, HERizon file updated to v3)
 
 **Both data files are synthetic.** Every coefficient below shows that the pipeline works. None of them are real effect sizes. Re-run `fit_models.py` on the real NHANES and NHATS extracts before anyone relies on the numbers.
 
 ```
-python3 fit_models.py HERizon_SYNTHETIC_women65plus_N3000.csv NHATS_synthetic_women65_frailty10y.csv
+python3 fit_models.py HERizon_SYNTHETIC_women65plus_N3000_v3.csv NHATS_synthetic_women65_frailty10y.csv
 ```
+
+## What v3 changed
+
+v3 has the same 3,000 women, the same 49 columns and the same falls, ages and survey answers as the first file. Only the osteoporosis-related columns changed (185 osteoporosis labels, plus hip fracture age group, osteoporosis medicine, fall injury, age at last period and gestational diabetes). So:
+- The **falls model** is unchanged (largest coefficient shift 0.025).
+- The **osteoporosis model** now includes COPD and hormone use, and BMI has a much stronger effect (see item 6).
+- The **frailty model** uses NHATS and is unchanged.
+- Still not fixed: 772 women are over 80 (ages up to 99), though NHANES records everyone 80+ as 80; there are still no 10-year follow-up columns, so osteoporosis is still a current diagnosis evaluated at age + 10.
 
 ## Models now used in the prototype
 
@@ -14,7 +22,7 @@ All three are logistic regressions. Each was checked on a 30% held-out sample an
 |---|---|---|---|
 | Frailty within 10 years (age capped at 90) | NHATS synthetic, 4,925 women 65+; frail = 3+ of 5 Fried criteria at 10 years (42%) | Age, BMI under 18.5, BMI 30+, PHQ-2, SPPB chair score (0–4), self-rated health | 0.78 |
 | Fall in the next year (age capped at 80) | HERizon synthetic, 3,000 women 65+; any fall in the past 12 months (29%) | Age, BMI groups, ADLs with difficulty, quarter-mile walking, special equipment, PHQ-2, memory, hospital stay, condition count, osteoporosis, hip fracture after 50, unintentional weight loss, arthritis, stroke, diabetes | 0.67 |
-| Osteoporosis within 10 years (age capped at 80) | HERizon synthetic; osteoporosis diagnosed by a doctor (23%), model evaluated at age + 10 | Age, BMI (per 5 units), hip fracture after 50, any ADL difficulty, much difficulty walking | 0.69 |
+| Osteoporosis within 10 years (age capped at 80) | HERizon synthetic v3; osteoporosis diagnosed by a doctor (22%), model evaluated at age + 10 | Age, BMI (per 5 units), hip fracture after 50, COPD, ever used female hormones, any ADL difficulty, much difficulty walking | 0.73 |
 | Frailty scale level | HERizon Frailty Scoring rules (draft, 7-point CFS) | As in the spreadsheet | (rule-based) |
 
 The chair test's time maps to the SPPB chair score: 11.19 s or less → 4, up to 13.69 → 3, up to 16.69 → 2, up to 60 → 1, skipped → 0. A past fall is applied with the published pooled OR 3.22 (Li et al., Front Med 2023, PMC9853191). The adjustment is split so that the average yearly fall rate stays where the model puts it.
@@ -57,13 +65,12 @@ The internal checks found no inconsistencies:
    The headline percentage (Fried) and the level (CFS) can disagree. For example, a woman who skips the chair test but reports very good health gets 46% and "Mildly frail".
 
 ### Between the synthetic data and published studies (osteoporosis)
-6. In the synthetic data:
-   - Underweight is **not** a risk factor: 28.9% vs 27.4% at normal BMI; adjusted OR 0.70.
-   - COPD has no effect (OR 0.94).
-   - Hormone use and early menopause have no effect.
-   - Arthritis appears protective (OR 0.74).
+6. **Fixed in synthetic v3 (HERizon_SYNTHETIC_women65plus_N3000_v3.csv).** The first file showed no link between osteoporosis and underweight, COPD or hormone use. In v3 (185 osteoporosis labels changed, everything else the same):
+   - BMI: osteoporosis in 39.7% under 18.5, 34.3% at 18.5–25, 23.8% at 25–30, 11.9% at 30+. OR 0.59 per 5 BMI units.
+   - COPD: 38.2% vs 19.9%, adjusted OR 2.79 (published: 2–5 times, Li 2022).
+   - Ever used female hormones: adjusted OR 0.80 (published: hormone therapy lowers fracture risk, WHI, PMC9568435).
 
-   Published studies show underweight OR about 2.2 (Chiu 2024) and COPD 2–5 times higher prevalence (Li 2022). I left these predictors out rather than build them in with the wrong sign. Check them first on the real NHANES data.
+   These three are now in the osteoporosis model. Still inconsistent with published studies: early menopause has no effect (OR 0.90, CI crosses 1), and arthritis looks protective (OR 0.76), so both stay out. Calibration is weaker at the low end (predicted 5% vs observed 0% in the lowest decile).
 7. **Different outcomes:**
    - Osteoporosis is a prevalent diagnosis, not 10-year incidence. Evaluating at age + 10 is an approximation.
    - Falls are reported for the past 12 months, not the next 12.
@@ -100,7 +107,7 @@ The internal checks found no inconsistencies:
 - **Kept self-rated health** (Excellent to Poor), because the NHATS frailty model needs it. It is not in the plan; consider adding it as NHANES HUQ010.
 - **Dropped** the memory rating, bathing, toileting, IADLs, sleep and loneliness items, because they are not in the plan. The CFS rules use the plan's ADLs instead.
 - **Age** must be 65 or older.
-- **Collected but not used by any model yet:** fall injury, osteoporosis medicine, and the women's health items (hormones, birth control, pregnancy, gestational diabetes, age at last period). In the synthetic data, hormone use and early menopause had no effect.
+- **Collected but not used by any model yet:** fall injury, osteoporosis medicine, and the women's health items (hormones, birth control, pregnancy, gestational diabetes, age at last period). Hormone use is now used by the osteoporosis model (v3); early menopause still has no effect.
 - **Typed "other conditions"** are shown on the results page but no longer change the numbers. The fitted models only know the 16 plan conditions.
 
 ## Worked examples (prototype, headless Chrome)

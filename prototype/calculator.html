@@ -408,7 +408,7 @@ const FRAIL={b0:-2.331,age10:.590,under:.638,obese:.501,phq2:.271,chair:[1.438,1
 // Any fall in the past 12 months: HERizon synthetic (NHANES variables), women 65+, n=3,000, held-out AUC 0.67.
 const FALL={b0:-1.926,age10:.198,under:.222,obese:.004,adl_n:.260,walk_some:.054,walk_much:.395,equip:.125,phq2:.178,memory:.074,hosp:.404,ncond:.135,osteo:.293,hipfx50:.358,wloss:.088,arthritis:.078,stroke:.082,diabetes:.132};
 // Diagnosed osteoporosis: HERizon synthetic, n=3,000, held-out AUC 0.69. Evaluated at age + 10 for the 10-year view.
-const OST={b0:-1.414,age10:.650,bmi_c:-.165,hipfx50:1.210,adl_any:.222,walk_much:.286};
+const OST={b0:-1.538,age10:.552,bmi_c:-.531,hipfx50:1.282,copd:1.025,hrt:-.222,adl_any:.182,walk_much:.225};
 const PAST_FALL_OR=3.22; // history of falls, pooled OR (Li et al., Front Med 2023, PMC9853191)
 const sigma=z=>1/(1+Math.exp(-z)), pct=q=>Math.min(99,Math.max(1,Math.round(100*q)));
 // SPPB repeated chair stand score (Guralnik 1994): 4 if 11.19 s or less, 3 to 13.69, 2 to 16.69, 1 to 60, 0 if unable
@@ -462,7 +462,7 @@ function renderResults(){
   const fall=pct(sigma(lo+(f.falls>0?Math.log(PAST_FALL_OR):0)));
   // osteoporosis (HERizon model, at age + 10)
   const hasOst=a.osteoporosis===1;
-  const zO=OST.b0+OST.age10*(Math.min(age+10,NHANES_TOP)-75)/10+(bmi!=null?OST.bmi_c*(bmi-28)/5:0)+(f.hipfx50?OST.hipfx50:0)+(f.adl.some(x=>x>=1)?OST.adl_any:0)+(walkMuch?OST.walk_much:0);
+  const zO=OST.b0+OST.age10*(Math.min(age+10,NHANES_TOP)-75)/10+(bmi!=null?OST.bmi_c*(bmi-28)/5:0)+(f.hipfx50?OST.hipfx50:0)+(a.copd===1?OST.copd:0)+(a.hrt===1?OST.hrt:0)+(f.adl.some(x=>x>=1)?OST.adl_any:0)+(walkMuch?OST.walk_much:0);
   const osteo=pct(sigma(zO));
   const c=cfsScore(f), b=CFS[c.lvl-1];
   $("#pct").textContent=p;$("#band").textContent=b[1];
