@@ -84,6 +84,31 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
 .q.wide{grid-template-columns:minmax(0,1fr)}.q.wide .seg{flex-wrap:wrap;justify-self:start}
 .seg button{white-space:nowrap}
 /* "Don't know" after a long list of ranges sits on its own row, with a divider line above it */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.endrow{margin-top:22px}
+.chatlog{display:flex;flex-direction:column;gap:12px;margin:0 0 14px}
+.chatlog:empty{display:none}
+.cm{max-width:min(100%,720px);padding:12px 16px;border-radius:14px;font-size:19px;line-height:1.45;overflow-wrap:anywhere}
+.cm.you{align-self:flex-end;background:var(--soft);color:var(--ink)}
+.cm.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line)}
+.cm.bot p{margin:0 0 8px}.cm.bot p:last-child{margin:0}
+.cm .src{font-size:16px;margin:10px 0 0;padding-left:1.2em}.cm .src a{color:var(--plum)}
+.cm .unv{font-size:16px;color:var(--coral);font-weight:600;margin:10px 0 0}
+.cm .disc{font-size:16px;color:var(--mute);border-top:1px solid var(--line);margin:10px 0 0;padding-top:8px}
+.cm.wait{color:var(--mute);font-style:italic}
+.chatform{display:grid;gap:8px}.chatform textarea{width:100%}
+.fbq{display:grid;gap:8px;padding:16px 0;border-bottom:1px solid var(--line)}
+.fbq>span{font-size:20px;font-weight:600}
+.scale{display:grid;grid-template-columns:repeat(10,minmax(44px,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);max-width:720px}
+.scale button{font:inherit;font-size:19px;border:0;background:transparent;color:var(--ink);min-height:52px;cursor:pointer}
+.scale button+button{border-left:1px solid var(--line)}
+.scale button[aria-pressed=true]{background:var(--plumbg);color:#fff;font-weight:700}
+.scale button:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+.ends{display:flex;justify-content:space-between;gap:12px;max-width:720px;font-size:16px;color:var(--mute)}
+.fbq.missing{outline:3px solid #ff1a3c;outline-offset:-3px;background:light-dark(#fff0f2,#3a1118);border-radius:10px;padding-left:12px;padding-right:12px}
+.fbq.missing>span::after{content:"Please answer this question";display:block;color:light-dark(#c8001f,#ff8597);font-size:15px;font-weight:700;margin-top:4px}
+@media(max-width:640px){.scale{grid-template-columns:repeat(5,1fr)}.scale button:nth-child(6){border-left:0}.scale button:nth-child(n+6){border-top:1px solid var(--line)}}
 .seg button.dk{flex-basis:100%;border-left:0;border-top:2px solid color-mix(in srgb,var(--mute) 70%,transparent);text-align:left}
 .q.stack .seg{flex-direction:column;align-items:stretch;justify-self:stretch;max-width:640px;width:100%}.q.stack .seg button{white-space:normal;text-align:left}.q.stack .seg button+button{border-left:0;border-top:1px solid var(--line)}
 .refs{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 16px}
@@ -293,7 +318,25 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
     <p style="margin:0"><strong>This is not a diagnosis.</strong> Share these results with your doctor or nurse, who can talk through what they mean for you.</p>
     <details class="calcd"><summary>How these are calculated</summary><div id="calcBody"></div></details>
   </div>
-  <div class="row"><button class="btn" data-go="landing" id="again">Start over</button></div>
+  <div class="card chat" id="chatCard" style="margin-top:22px">
+    <h3 style="margin:0 0 4px">Ask about your results</h3>
+    <p class="note" style="margin:0 0 12px">Ask a question about your results, or about falls, bone health or frailty. Each answer is checked against research articles in PubMed Central, a free library of medical research run by the US National Library of Medicine.</p>
+    <div id="chatLog" class="chatlog" aria-live="polite"></div>
+    <form id="chatForm" class="chatform">
+      <label class="lab" for="chatIn">Your question</label>
+      <textarea id="chatIn" rows="2" maxlength="1500" placeholder="e.g. What can I do to lower my chance of a fall?"></textarea>
+      <div class="row" style="margin:0"><button class="btn" id="chatSend" type="submit">Ask</button><button type="button" class="btn ghost" id="chatSave">Download transcript</button></div>
+    </form>
+  </div>
+  <div class="row endrow"><button class="btn ghost" data-go="landing" id="again">Start over</button><button class="btn" data-go="feedback" id="fbBtn">Feedback</button><a class="btn ghost" href="index.html" id="exitBtn">Exit the calculator</a></div>
+</section>
+
+<section id="feedback" hidden>
+  <h2>Quick feedback</h2>
+  <p class="note">Four short questions about using the calculator. This is optional. Pick a number from 1 to 10 for each one.</p>
+  <div id="fbqs"></div>
+  <p id="fbMsg" class="note" aria-live="polite"></p>
+  <div class="row"><button class="btn ghost" data-go="results">Back to my results</button><button class="btn" id="fbSend">Send feedback</button><a class="btn ghost" href="index.html">Exit the calculator</a></div>
 </section>
 </main>
 
@@ -366,21 +409,83 @@ const AGE_MAX=122, NHANES_TOP=99, NHATS_TOP=90; // NHANES-side models: oldest ag
 const MULTI_CUT=5;
 
 function show(id){
+  const fb=id==="feedback";if(fb)id="results";
   if(!STEPS.some(s=>s[0]===id))id="landing";
   if(id==="test"&&!T.mode)id="camera";
   if(id==="results"&&((S.time==null&&!S.skip)||!surveyDone()))id=(S.time==null&&!S.skip)?"camera":"survey";
+  if(fb&&id==="results")id="feedback";
   document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==id);
-  const i=STEPS.findIndex(s=>s[0]===id);
+  const i=id==="feedback"?STEPS.length:STEPS.findIndex(s=>s[0]===id);
   $("#rail").innerHTML=STEPS.map((s,k)=>{const inner=`<b>Step ${k+1}</b><span class="lbl">${s[1]}</span><span class="num">${k+1}</span>`;
     const lock=s[0]==="test";
     return `<li class="${k===i?"on":k<i?"done":""}${lock&&k!==i?" locked":""}" ${k===i?'aria-current="step"':""}>${lock?`<span title="Start the chair test from Set up">${inner}</span>`:`<button type="button" data-go="${s[0]}" aria-label="Go to step ${k+1}: ${s[1]}">${inner}</button>`}</li>`}).join("");
   if(id!=="test")stopTest();
   if(id==="test")enterTest();
   if(id==="results")renderResults();
+  if(id==="feedback")renderFeedback();
   if(location.hash.slice(1)!==id)history.replaceState(null,"","#"+id);
   scrollTo(0,0);
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
+// ---- Results chatbot. The Anthropic API key lives on a small server (chat-worker/ in the repo), never in this page.
+// Paste the deployed server address here, e.g. "https://herizon-chat.<your-account>.workers.dev". Empty = not connected.
+const CHAT_URL="";
+const DISCLAIMER="Please take a transcript of this conversation to your doctor, so they can check that everything calculated and talked about here matches your own health history.";
+let CHAT=[];
+const para=t=>esc(t).split(/\n{2,}/).map(x=>`<p>${x.replace(/\n/g,"<br>")}</p>`).join("");
+function drawChat(wait){
+  $("#chatLog").innerHTML=CHAT.map(m=>m.role==="user"?`<div class="cm you"><span class="vh">You asked: </span>${para(m.content)}</div>`:
+    `<div class="cm bot">${para(m.content)}${m.sources&&m.sources.length?`<ol class="src">${m.sources.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a> (PubMed Central)</li>`).join("")}</ol>`:""}${m.checked&&!m.verified?'<p class="unv">I could not find a PubMed Central article to back up this answer, so treat it as unverified.</p>':""}<p class="disc">${DISCLAIMER}</p></div>`).join("")+
+    (wait?'<div class="cm bot wait">Checking PubMed Central…</div>':"");
+}
+$("#chatForm").addEventListener("submit",async e=>{
+  e.preventDefault();const q=$("#chatIn").value.trim();if(!q)return;
+  CHAT.push({role:"user",content:q});$("#chatIn").value="";$("#chatSend").disabled=true;drawChat(true);
+  let m;
+  if(!CHAT_URL)m={content:"The question helper is not connected yet. The HERizon team still needs to switch on the server that answers questions. In the meantime, please bring your results to your doctor or nurse."};
+  else try{
+    const r=await fetch(CHAT_URL.replace(/\/$/,"")+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({messages:CHAT.filter(x=>!x.local).map(x=>({role:x.role,content:x.content})).slice(-20),results:window.RES||""})});
+    const d=await r.json();
+    m=r.ok?{content:d.reply,sources:d.sources||[],verified:!!d.verified,checked:true}:{content:r.status===429?"The helper is busy. Please try again in a minute.":"Sorry, something went wrong. Please try again.",local:true};
+  }catch(err){m={content:"Sorry, the helper could not be reached. Please check your internet connection and try again.",local:true}}
+  if(m.local)CHAT.pop();
+  CHAT.push({role:"assistant",...m});$("#chatSend").disabled=false;drawChat();
+});
+$("#chatIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chatForm").requestSubmit()}});
+$("#again").addEventListener("click",()=>{CHAT=[];drawChat();for(const k in FBA)delete FBA[k];fbTried=false;$("#fbSend").disabled=false;$("#fbMsg").textContent=""});
+$("#chatSave").addEventListener("click",()=>{
+  const d=new Date().toLocaleString();
+  const t=[`HERizon Women's Health and Frailty Calculator: transcript, ${d}`,"","YOUR RESULTS (estimates from models fitted to synthetic data; not a diagnosis)",window.RES||"(no results)","",
+    "QUESTIONS AND ANSWERS",...(CHAT.length?CHAT.flatMap(m=>m.role==="user"?["","You: "+m.content]:["","HERizon helper: "+m.content,...(m.sources||[]).map(x=>`  Source: ${x.title} ${x.url}`),
+      ...(m.checked&&!m.verified?["  (Not verified: no PubMed Central article found.)"]:[]),"  "+DISCLAIMER]):["(none)"]),"",DISCLAIMER].join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"}));a.download="herizon-transcript.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+
+// ---- Optional feedback survey: 4 questions, 1–10 each; score = sum of (answer / 10 × 25), 0–100.
+const FB=[["ease","How would you rate the ease of the sit-to-stand chair test?","1 = I could not do it","10 = absolutely easy"],
+  ["understand","How well did you understand your results?","1 = I could not understand them and don't know what to do next","10 = I completely understood them and know what to do next"],
+  ["time","How quick was the calculator to complete?","1 = it took a long time","10 = very fast"],
+  ["enjoy","How much did you enjoy using the calculator?","1 = I hated it","10 = I loved it"]];
+const FBA={};let fbTried=false;
+function renderFeedback(){
+  $("#fbqs").innerHTML=FB.map(([id,q,lo,hi],k)=>`<div class="fbq" data-fb="${id}" role="group" aria-labelledby="fbl${k}"><span id="fbl${k}">${k+1}. ${q}</span>
+    <div class="scale">${Array.from({length:10},(_,i)=>`<button type="button" data-v="${i+1}" aria-pressed="${FBA[id]===i+1}" aria-label="${i+1} out of 10">${i+1}</button>`).join("")}</div>
+    <div class="ends" aria-hidden="true"><span>${lo}</span><span style="text-align:right">${hi}</span></div></div>`).join("");
+  fbSync();
+}
+function fbSync(){for(const el of document.querySelectorAll(".fbq"))el.classList.toggle("missing",fbTried&&!FBA[el.dataset.fb])}
+$("#fbqs").addEventListener("click",e=>{const b=e.target.closest(".scale button");if(!b)return;const q=b.closest(".fbq");FBA[q.dataset.fb]=+b.dataset.v;
+  q.querySelectorAll(".scale button").forEach(x=>x.setAttribute("aria-pressed",x===b));fbSync()});
+$("#fbSend").addEventListener("click",async()=>{
+  fbTried=true;fbSync();const left=FB.filter(([id])=>!FBA[id]).length;
+  if(left){$("#fbMsg").textContent=`${left} question${left>1?"s":""} left, highlighted in red.`;document.querySelector(".fbq.missing").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});return}
+  const score=Math.round(FB.reduce((s,[id])=>s+FBA[id]/10*25,0)*10)/10, rec={...FBA,score,at:new Date().toISOString()};
+  try{const all=JSON.parse(localStorage.getItem("herizon_feedback")||"[]");all.push(rec);localStorage.setItem("herizon_feedback",JSON.stringify(all))}catch(e){}
+  if(CHAT_URL)fetch(CHAT_URL.replace(/\/$/,"")+"/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers:{...FBA}})}).catch(()=>{});
+  $("#fbSend").disabled=true;$("#fbMsg").textContent=`Thank you for your feedback. Your feedback score is ${score} out of 100.`;
+});
+
 addEventListener("hashchange",()=>show(location.hash.slice(1)));
 // The step id is also in the URL hash, so the browser jumps to that section on load; keep the page at the top instead.
 if("scrollRestoration" in history)history.scrollRestoration="manual";
@@ -539,6 +644,9 @@ function renderResults(){
   const {typed}=typedConditions();
   const chips=f.conds.concat(hasOst?["Osteoporosis"]:[]).map(t=>`<span>${esc(t)}</span>`).concat(typed.map(t=>`<span class="un" title="Listed by you; not yet part of the calculation">${esc(t)}</span>`));
   $("#comorb").innerHTML=chips.length?`<div class="chips">${chips.join("")}</div>${typed.length?'<p class="note" style="margin:8px 0 0">Outlined conditions are ones you typed. They are shown here but not yet part of the calculation.</p>':""}`:'<p class="note" style="margin:0">None listed.</p>';
+  window.RES=[`Chance of being frail 10 years from now: ${p}%`,`Frailty scale today: ${b[1]}`,`Chance of a fall within 1 year: ${fall}% (women aged ${band}: ${Math.round(av.fall)}%)`,
+    `Chance of new osteoporosis within 10 years: ${hasOst?"not applicable, already diagnosed":osteo+"%"}`,`Chance of 2 or more new chronic conditions within 10 years: ${chron}%`,
+    $("#inputs").textContent,"What went into these numbers:",...fl.map(t=>"- "+t),...(typed.length?["Other conditions typed (not in the calculation): "+typed.join(", ")]:[])].join("\n");
   $("#needle").style.left="0%";$("#fallBar").style.width=$("#osteoBar").style.width=$("#chronBar").style.width="0%";
   $("#fallMark").style.left=av.fall+"%";$("#osteoMark").style.left=av.osteo+"%";$("#chronMark").style.left=av.chron+"%";$("#osteoMark").hidden=hasOst;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{$("#needle").style.left=p+"%";$("#fallBar").style.width=fall+"%";$("#osteoBar").style.width=(hasOst?0:osteo)+"%";$("#chronBar").style.width=chron+"%"}));

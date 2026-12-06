@@ -1,0 +1,15 @@
+name = "herizon-chat"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# The site allowed to call this server. Add more origins separated by commas.
+ALLOWED_ORIGINS = "https://hcdamien.github.io,http://localhost:8765"
+
+# Optional: store feedback-survey answers. Create the namespace with
+#   npx wrangler kv namespace create FEEDBACK
+# and paste the id it prints below, then uncomment these lines.
+# [[kv_namespaces]]
+# binding = "FEEDBACK"
+# id = "<paste id here>"
