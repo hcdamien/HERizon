@@ -72,6 +72,15 @@ section[hidden]{display:none}
 @media(max-width:640px){.q{grid-template-columns:minmax(0,1fr)}.seg{flex-wrap:wrap}}
 textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .q[hidden],.grp[hidden]{display:none!important}
+/* survey progress: thin bright green bar fixed to the bottom of the window while the survey is open */
+.sprog{position:fixed;left:0;right:0;bottom:0;height:6px;background:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.12));z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.sprog i{display:block;height:6px;background:#1fd655;transform:scaleX(0);transform-origin:left center;transition:transform .35s ease-out}
+@media(prefers-reduced-motion:reduce){.sprog i{transition:none}}
+#survey .bar2{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+/* unanswered required questions after "See my result": bright red, inside the question's own box */
+.q.missing,.basics>div.missing{outline:3px solid #ff1a3c;outline-offset:-3px;background:light-dark(#fff0f2,#3a1118);border-radius:10px;padding-left:12px;padding-right:12px}
+.q.missing>span::after,.basics>div.missing>label::after{content:"Please answer this question";display:block;color:light-dark(#c8001f,#ff8597);font-size:15px;font-weight:700;margin-top:4px}
+#qcount.err{color:light-dark(#c8001f,#ff8597);font-weight:700}
 .q.wide{grid-template-columns:minmax(0,1fr)}.q.wide .seg{flex-wrap:wrap;justify-self:start}
 .seg button{white-space:nowrap}
 .q.stack .seg{flex-direction:column;align-items:stretch;justify-self:stretch;max-width:640px;width:100%}.q.stack .seg button{white-space:normal;text-align:left}.q.stack .seg button+button{border-left:0;border-top:1px solid var(--line)}
@@ -214,8 +223,9 @@ textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);
     <p class="note" style="margin:0 0 8px">Any other chronic conditions not listed above. Separate them with commas. Optional. These are shown on your results but are not yet part of the calculation.</p>
     <textarea id="other" rows="3" placeholder="e.g. rheumatoid arthritis, glaucoma"></textarea>
     <p class="note" id="recog" aria-live="polite" style="margin:8px 0 0"></p></div>
-  <div class="bar2"><span id="qcount" class="note"></span>
-    <div class="row" style="margin:0"><button class="btn ghost" data-go="camera">Redo chair test</button><button class="btn" id="seeRes" disabled>See my result</button></div></div>
+  <div class="bar2"><span id="qcount" class="note" aria-live="polite"></span>
+    <div class="row" style="margin:0"><button class="btn ghost" data-go="camera">Redo chair test</button><button class="btn" id="seeRes">See my result</button></div></div>
+  <div class="sprog" id="sprog" role="progressbar" aria-label="Survey progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0% of required questions answered"><i></i></div>
 </section>
 
 <section id="results" data-step="6" hidden>
@@ -388,15 +398,29 @@ function sync(){
   const need=ITEMS.filter(it=>shown(it)&&!(it[3]&&it[3].opt)).map(it=>it[0]);
   const missing=need.filter(id=>S.ans[id]===undefined).length+["#age","#ht","#wt"].filter(id=>num(id)===undefined).length;
   const age=num("#age"), tooYoung=age!==undefined&&age<65, tooOld=age!==undefined&&age>AGE_MAX;
-  $("#qcount").textContent=tooYoung?"HERizon is for women aged 65 and over.":tooOld?"Please check your age: the oldest verified age is 122.":missing?`${missing} question${missing>1?"s":""} left`:"All required questions answered";
-  $("#seeRes").disabled=!!missing||tooYoung||tooOld;
+  const total=need.length+3, done=total-missing, pc=Math.round(100*done/total);
+  $("#sprog i").style.transform=`scaleX(${done/total})`;
+  const pr=$("#sprog");pr.setAttribute("aria-valuenow",pc);pr.setAttribute("aria-valuetext",`${pc}% of required questions answered`);
+  S.surveyOk=!missing&&!tooYoung&&!tooOld;
+  // red highlights appear only after the person has pressed "See my result", and clear as each question is answered
+  const miss=new Set(S.tried?need.filter(id=>S.ans[id]===undefined):[]);
+  for(const el of document.querySelectorAll("#qs .q[data-item]"))el.classList.toggle("missing",miss.has(el.dataset.item));
+  for(const id of ["#age","#ht","#wt"])$(id).parentElement.classList.toggle("missing",!!S.tried&&(num(id)===undefined||(id==="#age"&&(tooYoung||tooOld))));
+  $("#qcount").classList.toggle("err",!!S.tried&&!S.surveyOk);
+  $("#qcount").textContent=tooYoung?"HERizon is for women aged 65 and over.":tooOld?"Please check your age: the oldest verified age is 122.":missing?`${missing} question${missing>1?"s":""} left`+(S.tried?", highlighted in red":""):"All required questions answered";
 }
-const surveyDone=()=>!$("#seeRes").disabled;
+const surveyDone=()=>!!S.surveyOk;
 $("#qs").addEventListener("click",e=>{const b=e.target.closest(".seg button");if(!b)return;const g=b.parentElement;S.ans[g.dataset.q]=+b.dataset.v;for(const x of g.querySelectorAll("button"))x.setAttribute("aria-pressed",x===b);if(g.dataset.q==="lmp_range")$("#lmp").value="";sync()});
 $("#qs").addEventListener("input",e=>{if(e.target.id==="lmp"&&e.target.value!==""){delete S.ans.lmp_range;for(const x of document.querySelectorAll('[data-q="lmp_range"] button'))x.setAttribute("aria-pressed",false)}});
 for(const id of ["#ht","#wt","#wt1","#age"])$(id).addEventListener("input",sync);
 sync();
-$("#seeRes").onclick=()=>show("results");
+$("#seeRes").onclick=()=>{
+  if(surveyDone()){show("results");return}
+  S.tried=true;sync();
+  const first=document.querySelector("#survey .missing");
+  if(first){first.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+    const f=first.querySelector("input,button");if(f)f.focus({preventScroll:true})}
+};
 
 // ---------- results ----------
 // Typed "other conditions" are shown on the results but not used in the models. Entries that say the person does NOT
