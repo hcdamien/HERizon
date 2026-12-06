@@ -429,7 +429,7 @@ function show(id){
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)show(g.dataset.go)});
 // ---- Results chatbot. The Anthropic API key lives on a small server (chat-worker/ in the repo), never in this page.
 // Paste the deployed server address here, e.g. "https://herizon-chat.<your-account>.workers.dev". Empty = not connected.
-const CHAT_URL="";
+const CHAT_URL="https://herizon-chat.mozzarellee.workers.dev";
 const DISCLAIMER="Please take a transcript of this conversation to your doctor, so they can check that everything calculated and talked about here matches your own health history.";
 let CHAT=[];
 const para=t=>esc(t).split(/\n{2,}/).map(x=>`<p>${x.replace(/\n/g,"<br>")}</p>`).join("");
